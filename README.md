@@ -9,6 +9,8 @@ servira je Caddy na serveru *boombox*.
 - `istrazivaci/slike/` — fotografije istraživača (kvadratni JPEG, ~640 px)
 - `gcm/index.html` — stranica za preuzimanje GCM softvera (`EDIT ME`)
 - `gcm/downloads/` — ovde idu fajlovi za preuzimanje (installer / `.zip`)
+- `greben/index.html` — interaktivna stranica o prelasku preko grebena kod krovastog vitoperenja (srpski i engleski);
+  namerno nije navedena na početnoj strani ni u navigaciji ostalih stranica
 - `style.css` — stilovi (bez frameworka); zajednička navigacija je na svakoj stranici
 
 ## Lokalni pregled

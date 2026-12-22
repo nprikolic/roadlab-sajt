@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="sr-Latn" data-lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelaz preko grebena na kolovozu — Laboratorija za projektovanje saobraćajnica</title>
+<meta name="description" content="Interaktivni prikaz tri automobila koji u istom trenutku prelaze klasično i krovasto vitoperenje, sa oštrim i sa zaobljenim grebenom. Na srpskom i engleskom.">
+<link rel="icon" href="/grb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#131517);--ink:light-dark(#17191b,#eef0ef);--dim:light-dark(#565c60,#a9b0b4);--rule:light-dark(#d3d8d9,#363b3f);
+  --panel:light-dark(#26292c,#1f2225);--on:#ffffff;--on-dim:#c6cbce;--on-rule:#757c81;--focus:light-dark(#0b57d0,#8ab8ff);
+  --sky-top:light-dark(#8cc4e4,#13212c);--sky-low:light-dark(#e2f1f5,#34505f);
+  --hill-far:light-dark(#b4d0cf,#2a424b);--hill-near:light-dark(#98bd94,#24382f);--grass:light-dark(#84a653,#2b3a23);--shoulder:light-dark(#bcb096,#48443a);
+  --falls-right:light-dark(#4a4f53,#2a2e31);--falls-left:light-dark(#8b9195,#626a6f);--paint:light-dark(#ffffff,#dde1e2);
+  --cut:light-dark(#2f3336,#17191b);--base:light-dark(#958d7b,#565145);--subbase:light-dark(#bba98a,#6d6350);
+  --car1:light-dark(#257de0,#338ced);--car2:light-dark(#e0560f,#e76624);--car3:light-dark(#008f74,#00a888);
+  --wide1:light-dark(#76abf0,#2f72ba);--on1:#4696ee;--on2:#ea6d2c;--on3:#0fae8e}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[data-lang=en] [lang^=sr],[data-lang=sr] [lang=en]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Overpass,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.band{padding:clamp(24px,3.4vw,52px) max(5vw,16px,calc(50vw - 620px))}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.05;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:clamp(23px,2.4vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.jolts h2{font-size:19px;line-height:1.25;letter-spacing:0}
+p{max-width:66ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+/* menu of roadlab.rs, as in style.css, with colours for the dark theme as well */
+.nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:12px max(5vw,16px,calc(50vw - 620px));background:light-dark(#f5f6f7,#1f2225);border-bottom:1px solid light-dark(#dee1e7,#363b3f);font:500 15.2px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.nav a{position:relative;display:flex;align-items:center;min-height:34px;border-radius:999px;color:light-dark(#333a45,#e3e6e7);text-decoration:none}
+.nav a::after{content:"";position:absolute;inset:-5px 0}      /* 44 px for a finger */
+.nav .nav-brand{gap:10px;color:light-dark(#233c6e,#ffffff);font-weight:700;font-size:16.8px;letter-spacing:-.3px}
+.nav-links{display:flex;gap:4px;margin-right:-14px}
+.nav-links a{padding:0 14px}
+.nav-links a:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px clamp(24px,3vw,44px);align-items:start;padding-block:clamp(20px,2.4vw,32px) clamp(18px,2vw,26px)!important}
+header p{grid-column:1/-1;max-width:74ch}
+.choice{display:inline-flex;border:1px solid var(--edge,var(--rule));border-radius:8px;overflow:hidden}
+.choice button{all:unset;box-sizing:border-box;min-height:42px;min-width:44px;padding:4px 12px 0;display:grid;place-items:center;text-align:center;font-weight:600;font-size:15px;line-height:1.15;cursor:pointer}
+.choice button+button{border-left:1px solid var(--edge,var(--rule))}
+.choice button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:800}
+.choice button:not([aria-pressed=true]):hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+.choice button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.choice button[aria-pressed=true]:focus-visible{outline-color:currentColor;outline-offset:-6px}
+
+/* three cars */
+#stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--bg)}
+#stage figure{position:relative;overflow:hidden;background:var(--sky-low)}
+#stage canvas{display:block;width:100%;height:min(74px + 27.2vw,198px + 10.2vw,348px);transition:opacity .16s}
+#stage.cut canvas{opacity:0}
+#stage figcaption{position:absolute;inset:9px 12px auto;line-height:1.15;font-weight:800;font-size:clamp(14px,1.5vw,20px)}
+#stage figcaption small{display:block;font-weight:600;font-size:14px}
+#stage figcaption strong{font-weight:800;font-size:clamp(20px,2.5vw,34px);line-height:1;white-space:nowrap}
+
+/* controls on asphalt */
+.panel{background:var(--panel);color:var(--on);--edge:var(--on-rule);--focus:#ffffff;display:grid;grid-template:"note scale" "play rate" "slides slides" "jolts jolts"/minmax(0,1fr) auto;gap:14px;align-items:center;padding-block:18px clamp(24px,2.6vw,36px)!important}
+.panel .note.how{grid-area:note}#scale{grid-area:scale;justify-self:end}.play{grid-area:play}#rate{grid-area:rate;justify-self:end}.sliders{grid-area:slides}.jolts{grid-area:jolts}
+.panel .note{color:var(--on-dim);font-size:15px;line-height:1.4;max-width:none}
+.panel .choice button[aria-pressed=true]{background:var(--on);color:var(--panel)}
+.play{display:flex;gap:14px;align-items:center}
+#play{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;min-width:112px;padding:0 16px;border-radius:8px;background:var(--on);color:var(--panel);font-weight:800;cursor:pointer}
+#play:hover{background:color-mix(in srgb,var(--on) 88%,var(--panel))}
+#play span{padding-top:3px}
+#play:focus-visible{outline:3px solid var(--on);outline-offset:3px}
+#play svg{width:15px;height:15px;fill:currentColor;flex:none}
+.time{flex:1;display:flex;align-items:center;gap:12px}
+#clock{flex:none;width:3.9em;text-align:right;font-weight:600}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;font-size:16px;--c:var(--on)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--c) var(--p,50%),var(--on-rule) 0)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--c) var(--p,50%),var(--on-rule) 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--c);border:4px solid var(--panel);box-shadow:0 0 0 2px var(--c)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--c);border:4px solid var(--panel);box-shadow:0 0 0 2px var(--c)}
+input[type=range]:focus-visible{outline:0}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--c),0 0 0 6px #ffffff66}
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--c),0 0 0 6px #ffffff66}
+#time::-webkit-slider-runnable-track{height:4px;background:repeating-linear-gradient(90deg,var(--on) 0 16px,transparent 16px 30px)}
+#time::-moz-range-track{height:4px;background:repeating-linear-gradient(90deg,var(--on) 0 16px,transparent 16px 30px)}
+.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px clamp(18px,2.4vw,34px);align-items:start}
+.sliders label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;line-height:1.2}
+.sliders label b{font-weight:800;white-space:nowrap}
+#width{--c:var(--on3)}
+
+.jolts{display:grid;gap:10px;align-content:start}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px 14px;align-items:center;line-height:1.15;font-weight:600}
+.bars>div{display:contents}
+.bars b{text-align:right;font-weight:800}
+.bars span.track{position:relative;height:20px;background:#ffffff14;border-radius:0 4px 4px 0}
+.bars span.track i{position:absolute;inset:0 auto 0 0;width:100%;transform-origin:0 0;border-radius:0 4px 4px 0;clip-path:inset(0 calc(100% - var(--w,0%)) 0 0 round 0 4px 4px 0)}
+.bars i.peak{opacity:.42}
+.bars .track::before,.bars .track::after{content:"";position:absolute;z-index:1;top:-5px;bottom:-5px;width:0;border-left:2px dotted var(--on)}
+.bars .track::before{left:15%}
+.bars .track::after{left:30%}
+.ticks{position:relative;grid-column:2;height:14px;font-size:14px;line-height:1;font-weight:400;color:var(--on-dim)}
+.ticks em{position:absolute;font-style:normal;transform:translateX(-50%)}
+
+/* plan and chart */
+.above{display:grid;gap:22px clamp(28px,4vw,56px)}
+#plan,#pull,#close,#flow{display:block;width:100%;overflow:visible;touch-action:pan-y;cursor:ew-resize;font:600 14px Overpass,"Segoe UI",system-ui,sans-serif}
+svg text{fill:var(--ink)}
+svg .mid{fill:var(--dim);font-weight:400}
+svg .onroad{fill:#fff;paint-order:stroke;stroke:#2a2e31;stroke-width:3px;stroke-linejoin:round}
+.legend{display:flex;flex-wrap:wrap;gap:4px 22px;padding:14px 0 6px;font-weight:600;line-height:1.3}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend svg{width:22px;height:8px;flex:none}
+.legend b{min-width:2.9em;text-align:right;font-weight:800}
+summary{cursor:pointer;font-size:15px;color:var(--dim);padding:10px 0;width:fit-content}
+summary:hover{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.3}
+th{font-weight:600;vertical-align:bottom}
+th,td{text-align:right;padding:5px 0 5px 10px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.words{display:grid;gap:16px;align-content:start}
+#close,#flow{cursor:default}
+.words small{display:block;font-size:15px;line-height:1.4;color:var(--dim);margin-top:-6px}
+.why,.columns{display:grid;gap:26px clamp(28px,4vw,56px);grid-template-columns:repeat(2,minmax(0,1fr));padding-top:0!important}
+.why{grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
+.why section,.columns section,.foot section{display:grid;gap:9px;align-content:start}
+.why small{display:block;font-size:15px;line-height:1.4;color:var(--dim);padding-top:10px}
+sup{line-height:0;font-size:.72em}
+.foot{background:var(--panel);color:var(--on);--focus:#fff;display:grid;gap:28px clamp(28px,4vw,56px);grid-template-columns:repeat(3,minmax(0,1fr))}
+.foot p,.foot li{font-size:16px;color:#e3e6e7}
+.foot ol{padding-left:1.2em;display:grid;gap:8px}
+
+@media(min-width:980px){
+  header{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}
+  [data-lang=sr] h1{font-size:clamp(30px,3.4vw,43px)}
+  header h1{grid-area:1/1}header p{grid-area:1/2;padding-top:4px}header .choice{grid-area:1/3}
+  #stage figcaption{display:flex;justify-content:space-between;align-items:baseline}
+  .above{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}.above h2{grid-column:1/-1}
+}
+@media(min-width:900px) and (max-width:1199px){
+  .jolts{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px clamp(28px,4vw,56px)}.jolts h2{grid-column:1/-1}
+}
+@media(min-width:1200px){
+  .panel{grid-template:"note note scale" "play rate jolts" "slides slides jolts"/minmax(0,1fr) auto minmax(0,.8fr);gap:16px clamp(14px,1.6vw,22px)}
+  .jolts{align-self:start;margin-left:clamp(14px,2.4vw,38px)}
+}
+@media(max-width:979px){.why,.columns,.foot{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:979px) and (min-height:640px){
+  html{scroll-padding-top:calc(min(74px + 27.2vw,198px + 10.2vw,348px) + 14px)}
+  #stage{position:sticky;top:0;z-index:2}
+}
+@media(max-width:560px){
+  .long{display:none}
+  .panel{grid-template:"note note" "scale rate" "play play" "slides slides" "jolts jolts"/minmax(0,1fr) auto;gap:10px 14px;padding-top:14px!important}
+  #scale{justify-self:start}
+  #play{min-width:48px;padding:0}
+  .sliders{grid-template-columns:minmax(0,1fr);gap:0}
+  .sliders>div{display:grid}.sliders input{margin-top:-6px}
+  #stage figcaption{inset:7px 4px auto 7px}
+  .legend>span+span{width:13.5em}.legend b{margin-left:auto}
+  .ticks em:first-child{transform:translateX(-80%)}.ticks em:last-child{transform:translateX(-20%)}
+  h1{font-size:28px}
+  .nav-links{gap:0;margin-right:-7px}.nav-links a{padding:0 7px}
+  #stage figcaption{font-size:clamp(13px,3.6vw,14px);letter-spacing:-.01em}
+}
+@media(forced-colors:active){                                       /* high contrast: system colours for text, own colours for the pictures */
+  :root{--bg:Canvas;--ink:CanvasText;--dim:CanvasText;--rule:GrayText}
+  .panel,.foot,#stage,.choice,#probe{forced-color-adjust:none}#stage figcaption{color:light-dark(#17191b,#eef0ef)}
+}
+@media(prefers-reduced-motion:reduce){#stage canvas{transition:none}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-brand" href="/"><img src="/grb.png" width="24" height="29" alt="">RoadLab</a>
+  <div class="nav-links"><a href="/istrazivaci/"><span lang="en">Researchers</span><span lang="sr-Latn">Istraživači</span></a><a href="/gcm/">GCM</a><a href="/marwis/">MARWIS</a></div>
+</nav>
+
+<header class="band">
+  <h1><span lang="en">How a car crosses a road ridge</span><span lang="sr-Latn">Kako automobil prelazi greben na kolovozu</span></h1>
+  <div class="choice" role="group" aria-label="Language / Jezik" id="lang"><button type="button" data-l="en" aria-pressed="false" aria-label="English"><span>En<span class="long">glish</span></span></button><button type="button" data-l="sr" aria-pressed="true" aria-label="Srpski"><span>Sr<span class="long">pski</span></span></button></div>
+  <p lang="en">Before a left-hand curve, a road that slopes to the right must start sloping to the left. The first road tilts as a whole. On the other two a ridge, like the top of a low roof, runs diagonally across the lanes. All three cars end up equally tilted, but the one on the sharp ridge gets there much faster.</p>
+  <p lang="sr-Latn">Pred levom krivinom kolovoz koji je nagnut udesno mora da se nagne ulevo. Na prvom putu se ceo kolovoz postepeno okreće. Na druga dva greben, kao sleme niskog krova, ukoso preseca saobraćajne trake. Na kraju su sva tri automobila jednako nagnuta, ali se onaj na oštrom grebenu nagne mnogo brže.</p>
+</header>
+
+<main>
+<div class="lab">
+<div id="stage">
+  <figure><canvas role="img" id="view1"></canvas><figcaption><span lang="en">Conventional<span class="long"> transition</span></span><span lang="sr-Latn">Klasično<span class="long"> vitoperenje</span></span><small><span lang="en">tilts in</span><span lang="sr-Latn"><span class="long">nagne se </span>za</span> <strong><span data-v="time1">1.5</span> s</strong></small></figcaption></figure>
+  <figure><canvas role="img" id="view2"></canvas><figcaption><span lang="en">Sharp ridge</span><span lang="sr-Latn">Oštar greben</span><small><span lang="en">tilts in</span><span lang="sr-Latn"><span class="long">nagne se </span>za</span> <strong><span data-v="time2">0.4</span> s</strong></small></figcaption></figure>
+  <figure><canvas role="img" id="view3"></canvas><figcaption><span lang="en">Rounded ridge</span><span lang="sr-Latn">Zaobljen greben</span><small><span lang="en">tilts in</span><span lang="sr-Latn"><span class="long">nagne se </span>za</span> <strong><span data-v="time3">1.6</span> s</strong></small></figcaption></figure>
+</div>
+
+<div class="band panel">
+  <p class="note how"><span class="big"><span lang="en">Slopes and tilt are drawn 8 times larger than they are.</span><span lang="sr-Latn">Nagibi su nacrtani 8 puta veći nego što jesu.</span></span><span class="real" hidden><span lang="en">Slopes and tilt are drawn at their true size.</span><span lang="sr-Latn">Nagibi su nacrtani u stvarnoj veličini.</span></span>
+    <span lang="en">The farther the white pendulum hangs from the dashed centre line of the car, the harder the tilt pulls a passenger sideways.</span><span lang="sr-Latn">Što je belo klatno dalje od isprekidane ose automobila, to nagib jače vuče putnika u stranu.</span></p>
+    <div class="choice" role="group" id="scale"><button type="button" data-e="8" aria-pressed="true"><span lang="en">Tilt ×8</span><span lang="sr-Latn">Nagib ×8</span></button><button type="button" data-e="1" aria-pressed="false"><span lang="en">True<span class="long"> tilt</span></span><span lang="sr-Latn">Stvarni<span class="long"> nagib</span></span></button></div>
+    <div class="play">
+      <button type="button" id="play" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="icon" d="M2 1h4v14H2zM10 1h4v14h-4z"/></svg><span id="playword" class="long">Pause</span></button>
+      <div class="time"><input type="range" id="time" min="-2" max="2" step="0.01" value="0"><span id="clock" aria-hidden="true">0.00 s</span></div>
+    </div>
+      <div class="choice" role="group" id="rate"><button type="button" data-r="1" aria-pressed="true">1×</button><button type="button" data-r="0.5" aria-pressed="false">½×</button><button type="button" data-r="0.25" aria-pressed="false">¼×</button></div>
+    <div class="sliders">
+      <div><label for="speed"><span lang="en">Speed</span><span lang="sr-Latn">Brzina</span><b id="speedv">120&nbsp;km/h</b></label><input type="range" id="speed" min="60" max="130" step="5" value="120"></div>
+      <div><label for="length"><span lang="en">Ridge length</span><span lang="sr-Latn">Dužina grebena</span><b id="lengthv">150&nbsp;m</b></label><input type="range" id="length" min="100" max="300" step="10" value="150"></div>
+      <div><label for="width"><span lang="en">Ridge width</span><span lang="sr-Latn">Širina grebena</span><b id="widthv">5.0&nbsp;m</b></label><input type="range" id="width" min="0" max="10" step="0.1" value="5"></div>
+    </div>
+  <div class="jolts">
+    <h2><span lang="en">Strongest sideways jolt [m/s³]</span><span lang="sr-Latn">Najveći bočni udar [m/s³]</span></h2>
+    <div class="bars" id="bars">
+      <div><span><span lang="en">Conventional</span><span lang="sr-Latn">Klasično</span></span><span class="track" style="color:var(--on1)"><i class="peak" style="background:currentColor"></i><i class="now" style="background:currentColor"></i></span><b data-v="jolt1">0.28</b></div>
+      <div><span><span lang="en">Sharp ridge</span><span lang="sr-Latn">Oštar greben</span></span><span class="track" style="color:var(--on2)"><i class="peak" style="background:currentColor"></i><i class="now" style="background:currentColor"></i></span><b data-v="jolt2">1.20</b></div>
+      <div><span><span lang="en">Rounded ridge</span><span lang="sr-Latn">Zaobljen greben</span></span><span class="track" style="color:var(--on3)"><i class="peak" style="background:currentColor"></i><i class="now" style="background:currentColor"></i></span><b data-v="jolt3">0.28</b></div>
+      <span class="ticks"><em style="left:15%" data-n="0.3">0.3</em><em style="left:30%" data-n="0.6">0.6</em></span>
+    </div>
+    <p class="note" lang="en">The jolt is how fast the sideways pull changes. The bright part of a bar is the jolt at this moment. The dotted lines mark the recommended and the highest permitted value for transition curves in a British standard.<sup>3</sup></p>
+    <p class="note" lang="sr-Latn">Udar je brzina kojom se bočno ubrzanje menja. Svetli deo obojene trake pokazuje udar u ovom trenutku. Tačkaste linije označavaju preporučenu i najveću dozvoljenu vrednost za prelaznice u britanskom standardu.<sup>3</sup></p>
+  </div>
+</div>
+</div>
+
+<div class="band above">
+  <h2><span lang="en">The same crossing seen from above</span><span lang="sr-Latn">Isti prelaz gledan odozgo</span></h2>
+  <figure>
+    <svg id="plan" role="img"></svg>
+    <div class="legend" id="legend">
+      <span style="flex-basis:100%"><span lang="en">Sideways pull from the tilt [m/s²]</span><span lang="sr-Latn">Bočno ubrzanje usled nagiba [m/s²]</span></span>
+      <span><svg viewBox="0 0 22 8" aria-hidden="true"><path d="M0 4h22" stroke="var(--car1)" stroke-width="8"/><path d="M0 4h22" stroke="var(--wide1)" stroke-width="5.6"/></svg><span lang="en">Conventional</span><span lang="sr-Latn">Klasično</span><b data-now="0"></b></span>
+      <span><svg viewBox="0 0 22 8" aria-hidden="true"><path d="M0 4h22" stroke="var(--car2)" stroke-width="3"/></svg><span lang="en">Sharp ridge</span><span lang="sr-Latn">Oštar greben</span><b data-now="1"></b></span>
+      <span><svg viewBox="0 0 22 8" aria-hidden="true"><path d="M0 4h22" stroke="var(--car3)" stroke-width="3"/></svg><span lang="en">Rounded ridge</span><span lang="sr-Latn">Zaobljen greben</span><b data-now="2"></b></span>
+    </div>
+    <svg id="pull" role="img"></svg>
+    <details id="numbers"><summary><span lang="en">These lines as a table</span><span lang="sr-Latn">Ove linije u tabeli</span></summary>
+      <table><thead><tr><th scope="col"><span lang="en">Time [s]</span><span lang="sr-Latn">Vreme [s]</span></th><th scope="col"><span lang="en">Conventional</span><span lang="sr-Latn">Klasično</span></th><th scope="col"><span lang="en">Sharp ridge</span><span lang="sr-Latn">Oštar greben</span></th><th scope="col"><span lang="en">Rounded ridge</span><span lang="sr-Latn">Zaobljen greben</span></th></tr></thead><tbody id="rows"></tbody></table></details>
+  </figure>
+  <div class="words">
+    <svg id="close" role="img"></svg>
+    <small lang="en">The car on the sharp ridge, close up. A wheel turns orange once it has crossed the ridge.</small>
+    <small lang="sr-Latn">Automobil na oštrom grebenu izbliza. Točak postaje narandžast kada pređe greben.</small>
+    <p lang="en">Light asphalt slopes to the left edge and dark asphalt to the right. In the conventional transition the whole road rotates about its left edge, so its sideways slope, the crossfall, passes through zero and part of the road is almost flat.</p>
+    <p lang="sr-Latn">Svetli asfalt je nagnut ka levoj ivici, a tamni ka desnoj. Kod klasičnog vitoperenja ceo kolovoz se okreće oko leve ivice, pa poprečni nagib prolazi kroz nulu i deo kolovoza je skoro ravan.</p>
+    <p lang="en">A sharp ridge keeps the full 2.5&nbsp;% on both of its sides. It crosses the lane at an angle of only <b><span data-v="angle">4.4</span>°</b>, so the left wheels are over it <b><span data-v="lag">0.59</span>&nbsp;s</b> before the right ones, and the tilt takes about as long. The times above the cars run from 10 to 90&nbsp;% of the tilt.</p>
+    <p lang="sr-Latn">Sa obe strane oštrog grebena nagib je punih 2,5&nbsp;%. Greben seče traku pod uglom od samo <b><span data-v="angle">4,4</span>°</b>, pa ga levi točkovi prelaze <b><span data-v="lag">0,59</span>&nbsp;s</b> pre desnih. Približno toliko traje i naginjanje. Vremena iznad automobila merena su od 10 do 90&nbsp;% nagiba.</p>
+    <p lang="en">The chart shows how the tilt pulls a passenger during the same seconds. In all three cars the pull swings from right to left and settles at about 2.5&nbsp;% of a person’s weight. A steeper line means a quicker change. Drag across the roads or the chart to move the cars.</p>
+    <p lang="sr-Latn">Dijagram prikazuje kako nagib vuče putnika tokom istog prelaza. U sva tri automobila vuče ga najpre udesno, a na kraju ulevo, silom od oko 2,5&nbsp;% njegove težine. Strmija linija znači bržu promenu. Automobili se pomeraju prevlačenjem preko kolovoza ili dijagrama.</p>
+  </div>
+</div>
+
+<div class="band why">
+  <section><h2><span lang="en">Why a road has a ridge</span><span lang="sr-Latn">Čemu služi greben</span></h2>
+    <p lang="en">Rain runs off a road down its sideways slope. Where that slope passes through zero, the water can only creep along the road, and the film under the tyres grows deeper. A sharp ridge drains well because no part of it is flatter than 2.5&nbsp;%.<sup>1</sup> Engineers call such a road a rolling crown.</p>
+    <p lang="sr-Latn">Kišnica otiče sa kolovoza niz poprečni nagib. Tamo gde taj nagib prolazi kroz nulu, voda može samo sporo da teče duž puta, pa je sloj vode pod točkovima deblji. Kolovoz sa oštrim grebenom dobro se odvodnjava jer nijedan njegov deo nije blaži od 2,5&nbsp;%.<sup>1</sup> U struci se takav prelaz zove krovasto vitoperenje.</p></section>
+  <figure><svg id="flow" role="img"></svg>
+    <figcaption><small lang="en">The arrows point where the water runs. A longer arrow means a steeper slope.</small><small lang="sr-Latn">Strelice pokazuju kuda voda teče. Duža strelica znači veći nagib.</small></figcaption></figure>
+</div>
+<div class="band columns">
+  <section><h2><span lang="en">What drivers notice</span><span lang="sr-Latn">Šta vozači primećuju</span></h2>
+    <p lang="en">On the German A&nbsp;7 motorway drivers took such ridges for a sunken road and reported them to the police. In Bavaria and Baden-Württemberg the ridge is clearly felt as well, but no harm to safety is known there. The same report cites an accident study with lower rates on ridges than on conventional transitions. It also cites a calculation from 1985 that found no danger for a car that keeps its lane, only less comfort.<sup>1</sup></p>
+    <p lang="sr-Latn">Na nemačkom autoputu A&nbsp;7 vozači su takve grebene doživljavali kao uleganje kolovoza i prijavljivali ih policiji. Greben se jasno oseća i u Bavarskoj i Baden-Virtembergu, ali tamo nije poznato da ugrožava bezbednost. Isti izveštaj navodi analizu nezgoda, po kojoj je njihova stopa na krovastom vitoperenju niža nego na klasičnom. Navodi i proračun iz 1985. godine, po kome automobil koji ostaje u svojoj traci nije ugrožen, ali je vožnja manje udobna.<sup>1</sup></p></section>
+  <section><h2><span lang="en">What rounding changes</span><span lang="sr-Latn">Šta se postiže zaobljenjem</span></h2>
+    <p lang="en">The springs give by only a centimetre or two, so the body follows the road, and the road sets how long the tilt takes. A sharp ridge tilts the car while its left and then its right wheels cross one line. Rounding spreads the same tilt over a longer stretch. It also leaves a nearly flat strip along the top, about a fifth of the ridge width, so a ridge cannot be made as wide as one likes.</p>
+    <p lang="sr-Latn">Opruge se sabiju ili izduže samo za centimetar ili dva, pa karoserija prati kolovoz, a kolovoz određuje koliko naginjanje traje. Na oštrom grebenu automobil se nagne za ono kratko vreme dok najpre levi, a zatim desni točkovi prelaze istu liniju. Zaobljenje isti nagib raspoređuje na duži deo puta. Duž vrha pri tome ostaje skoro ravna traka, široka oko petinu širine grebena, pa greben ne može da bude proizvoljno širok.</p></section>
+</div>
+</main>
+
+<footer class="band foot">
+  <section><h2><span lang="en">How it was calculated</span><span lang="sr-Latn">Kako je računato</span></h2>
+    <p lang="en">The motion is calculated, not measured on a road. Each car is a 1,280&nbsp;kg body on four springs, dampers and wheels, and it can bounce, roll and pitch. Your browser solves the motion again whenever a slider moves.</p>
+    <p lang="sr-Latn">Kretanje je izračunato, a ne izmereno na putu. Svaki automobil je karoserija od 1.280&nbsp;kg na četiri opruge, četiri amortizera i četiri točka, koja može da se pomera gore i dole i da se naginje bočno i podužno. Pregledač ponovo računa kretanje kad god se pomeri klizač.</p>
+    <p lang="en">The road is 11.5&nbsp;m wide and level along its length, and the cars drive straight on in the right-hand lane. The conventional transition is 64&nbsp;m long, the shortest that Serbian rules allow at 100 to 130&nbsp;km/h. For a ridge the same rules ask for at least 135&nbsp;m at 120&nbsp;km/h and 150&nbsp;m at 130&nbsp;km/h.<sup>2</sup></p>
+    <p lang="en">The start and the end of the conventional transition are smoothed over 20&nbsp;m each. Without that, its jolt at 120&nbsp;km/h would be 0.37 instead of 0.28&nbsp;m/s³.</p>
+    <p lang="sr-Latn">Kolovoz je širok 11,5&nbsp;m i bez podužnog nagiba, a automobili idu pravo, desnom trakom. Klasično vitoperenje je dugo 64&nbsp;m, a to je najmanja dužina koju srpski Pravilnik dozvoljava za brzine od 100 do 130&nbsp;km/h. Za krovasto vitoperenje Pravilnik traži najmanje 135&nbsp;m pri 120&nbsp;km/h i 150&nbsp;m pri 130&nbsp;km/h.<sup>2</sup></p>
+    <p lang="sr-Latn">Početak i kraj klasičnog vitoperenja zaobljeni su na dužini od po 20&nbsp;m. Bez toga bi njegov udar pri 120&nbsp;km/h bio 0,37 umesto 0,28&nbsp;m/s³.</p></section>
+  <section><h2><span lang="en">What is left out</span><span lang="sr-Latn">Šta nije uzeto u obzir</span></h2>
+    <p lang="en">The model has no steering, no bumps and no curve. In a real left-hand curve the car is also pushed to the right, and the slope to the left works against that push, which is the same on all three roads.</p>
+    <p lang="en">The pull and the jolt shown come only from the tilt. On the sharp ridge the seat also swings sideways while the car tilts, and that extra tug may be stronger than the pull shown.</p>
+    <p lang="sr-Latn">Model ne obuhvata upravljanje, neravnine ni krivinu. U stvarnoj levoj krivini na automobil deluje i centrifugalna sila udesno, a nagib ulevo joj se suprotstavlja. Ta sila je ista na sva tri kolovoza.</p>
+    <p lang="sr-Latn">Prikazani su samo bočno ubrzanje i udar koji potiču od nagiba. Na oštrom grebenu se i sedište pomera u stranu dok se automobil naginje, a taj dodatni trzaj može da bude jači od prikazanog ubrzanja.</p>
+    <p lang="en">The British values apply to transition curves. For a ridge they serve only as a comparison.</p>
+    <p lang="sr-Latn">Britanske vrednosti važe za prelaznice. Kod grebena služe samo za poređenje.</p></section>
+  <section><h2><span lang="en">Sources</span><span lang="sr-Latn">Izvori</span></h2>
+    <ol>
+      <li>Lippold, C., Vetters, A., Ressel, W., Alber, S. (2019). <a href="https://www.nw-verlag.de/media/nwdownload/V319_barrierfr_ELBA%20PDF.pdf">Vermeidung von abflussschwachen Zonen in Verwindungsbereichen</a>. BASt, V&nbsp;319, <span lang="en">pp. 6, 29, 31 and 79</span><span lang="sr-Latn">str. 6, 29, 31 i 79</span>.</li>
+      <li>Pravilnik o uslovima koje sa aspekta bezbednosti saobraćaja moraju da ispunjavaju putni objekti i drugi elementi javnog puta. Službeni glasnik RS 50/11, <span lang="en">tables 8-02 and 8-03</span><span lang="sr-Latn">tabele 8-02 i 8-03</span>.</li>
+      <li>CD 109 Highway link design, <span lang="en">revision 1 (2020), clauses 4.14 and 4.14.1. Version 1.1.0 replaced it in October 2026</span><span lang="sr-Latn">revizija 1 (2020), tačke 4.14 i 4.14.1. U oktobru 2026. zamenila ju je verzija 1.1.0</span>.</li>
+    </ol></section>
+</footer>
+<span id="probe" hidden></span>
+
+<script>
+{
+/* model:start  Car and road model. Metres, seconds, radians. x runs along the road, y from its left edge to its right edge. */
+const ROAD = { width: 11.5, crossfall: 2.5, edgeRate: 0.9, startRounding: 20, lane: 6.625 };
+const CAR = { bodyMass: 1280, wheelMass: 45, spring: 22000, damper: 1500, tyre: 200000, halfBase: 1.4, halfTrack: 0.75, rollRadius: 0.6, pitchRadius: 1.25 };
+const G = 9.81, FALL = ROAD.crossfall / 100;
+
+/* 0 before u = 0 and u after it, rounded over a length r; and its slope */
+const kink = (u, r) => r <= 0 ? Math.max(u, 0) : u <= -r / 2 ? 0 : u >= r / 2 ? u : (u + r / 2) ** 2 / (2 * r);
+const share = (u, r) => r <= 0 ? +(u > 0) : Math.min(1, Math.max(0, u / r + 0.5));
+
+/* A ridge that crosses the carriageway over a length L and is rounded over w metres of its width. */
+function ridgeRoad(L, w) {
+  const B = ROAD.width, g = 2 * FALL * B / L, along = w * L / B;
+  return { kind: 'ridge', L, w, along, middle: L * ROAD.lane / B, reach: along / 2 + CAR.halfTrack * L / B,
+    height: (x, y) => -FALL * y + g * kink(x, ROAD.startRounding) - g * kink(x - L * y / B, along),
+    turned: (x, y) => share(x - L * y / B, along) };
+}
+/* The whole carriageway turns about its left edge. */
+function turningRoad() {
+  const L = 2 * ROAD.crossfall * ROAD.width / ROAD.edgeRate, r = ROAD.startRounding, part = x => (kink(x, r) - kink(x - L, r)) / L;
+  return { kind: 'turning', L, w: 0, middle: L / 2, reach: L / 2 + r / 2, height: (x, y) => FALL * y * (2 * part(x) - 1), turned: x => part(x) };
+}
+
+/* Seven degrees of freedom: body bounce, roll and pitch, and four wheels. Fourth-order Runge-Kutta from the even run-in.
+   t = 0 is the middle of the tilt. Returns samples from -T to T and the peaks over the whole drive. */
+function drive(road, kmh, T, dt = 0.005) {
+  const v = kmh / 3.6, c = CAR, X = [c.halfBase, c.halfBase, -c.halfBase, -c.halfBase], Y = [c.halfTrack, -c.halfTrack, c.halfTrack, -c.halfTrack];
+  const Ix = c.bodyMass * c.rollRadius ** 2, Iy = c.bodyMass * c.pitchRadius ** 2, before = Math.max(0, Math.ceil(((road.middle + 12) / v - T) / dt)), n = Math.ceil(2 * T / dt) + 1;
+  const tyreRoad = (i, t) => road.height(road.middle + v * t + X[i], ROAD.lane - Y[i]);
+  const s = new Float64Array(14), k = [0, 1, 2, 3].map(() => new Float64Array(14)), a = new Float64Array(14);
+  const o = { t0: -T, dt, n, lean: new Float32Array(n), rate: new Float32Array(n), rear: new Float32Array(n), left: new Float32Array(n), right: new Float32Array(n), jolt: 0, bounce: 0, spring: 0 };
+  let t = -T - before * dt;
+  s[0] = road.height(road.middle + v * t, ROAD.lane); s[2] = FALL;
+  for (let i = 0; i < 4; i++) s[6 + 2 * i] = tyreRoad(i, t);
+  const f = (t, u, d) => {
+    let F = 0, M = 0, N = 0;
+    for (let i = 0; i < 4; i++) {
+      const z = u[6 + 2 * i], w = u[7 + 2 * i], p = c.spring * (u[0] + Y[i] * u[2] + X[i] * u[4] - z) + c.damper * (u[1] + Y[i] * u[3] + X[i] * u[5] - w);
+      F += p; M += Y[i] * p; N += X[i] * p; d[6 + 2 * i] = w; d[7 + 2 * i] = (p - c.tyre * (z - tyreRoad(i, t))) / c.wheelMass;
+    }
+    d[0] = u[1]; d[1] = -F / c.bodyMass; d[2] = u[3]; d[3] = -M / Ix; d[4] = u[5]; d[5] = -N / Iy;
+  };
+  for (let j = -before; j < n; j++, t += dt) {
+    f(t, s, k[0]);
+    o.jolt = Math.max(o.jolt, G * Math.abs(s[3])); o.bounce = Math.max(o.bounce, Math.abs(k[0][1]));
+    for (let i = 0; i < 4; i++) o.spring = Math.max(o.spring, Math.abs(s[0] + Y[i] * s[2] + X[i] * s[4] - s[6 + 2 * i]));
+    if (j >= 0) { o.lean[j] = -s[2]; o.rate[j] = -s[3]; o.rear[j] = s[0] - c.halfBase * s[4]; o.left[j] = s[10]; o.right[j] = s[12]; }
+    for (let i = 0; i < 14; i++) a[i] = s[i] + dt / 2 * k[0][i];
+    f(t + dt / 2, a, k[1]);
+    for (let i = 0; i < 14; i++) a[i] = s[i] + dt / 2 * k[1][i];
+    f(t + dt / 2, a, k[2]);
+    for (let i = 0; i < 14; i++) a[i] = s[i] + dt * k[2][i];
+    f(t + dt, a, k[3]);
+    for (let i = 0; i < 14; i++) s[i] += dt / 6 * (k[0][i] + 2 * k[1][i] + 2 * k[2][i] + k[3][i]);
+  }
+  /* time from 10 to 90 % of the tilt */
+  const cross = q => { for (let j = 1; j < n; j++) { const p = (o.lean[j - 1] + FALL) / (2 * FALL), r = (o.lean[j] + FALL) / (2 * FALL); if (r > q) return (j - 1 + (q - p) / (r - p)) * dt; } return 0; };
+  o.time = cross(0.9) - cross(0.1);
+  return o;
+}
+/* model:end */
+
+/* Browsers from before 2024 do not know light-dark(): write the colours of the right theme into the style sheet. */
+if (!CSS.supports('color', 'light-dark(#fff,#000)')) { const s = document.querySelector('style'), set = document.documentElement.dataset.theme, dark = set ? set === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; s.textContent = s.textContent.replace(/light-dark\(([^,()]+),([^()]+)\)/g, dark ? '$2' : '$1'); }
+const $ = id => document.getElementById(id), all = q => document.querySelectorAll(q), root = document.documentElement;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const words = {
+  en: { title: 'Crossing a road ridge — RoadLab', play: 'Play', pause: 'Pause', time: 'Time', rate: 'Playback speed', scale: 'Size of the tilt', flat: 'crossfall under 0.5 %', ridge: 'ridge', turns: 'the whole road tilts', left: 'to the left', right: 'to the right', falls: ['slopes left', 'slopes right'], names: ['Conventional transition', 'Sharp ridge', 'Rounded ridge'],
+    view: (i, t) => ['A blue car seen from behind on a conventional transition.', 'An orange car seen from behind on a sharp ridge.', 'A green car seen from behind on a rounded ridge.'][i] + ` It tilts from right to left in ${t} seconds.`,
+    plan: 'Plan of the three roads with the cars moving from left to right.', pull: 'Chart of the sideways pull against time for the three cars.', close: 'Close-up from above of the orange car. The sharp ridge passes under its left wheels first and then under its right wheels.', flow: 'Arrows for the running water on two roads. In the middle of the conventional transition they are short and point along the road. On the ridge they are long and point to the edges on both of its sides.', wide: k => `road width drawn ${k} times larger` },
+  sr: { title: 'Prelaz preko grebena na kolovozu — Laboratorija za projektovanje saobraćajnica', play: 'Pusti', pause: 'Pauza', time: 'Vreme', rate: 'Brzina prikaza', scale: 'Veličina nagiba', flat: 'poprečni nagib ispod 0,5 %', ridge: 'greben', turns: 'okreće se ceo kolovoz', left: 'ulevo', right: 'udesno', falls: ['nagib ulevo', 'nagib udesno'], names: ['Klasično vitoperenje', 'Oštar greben', 'Zaobljen greben'],
+    view: (i, t) => ['Plavi automobil gledan otpozadi na klasičnom vitoperenju.', 'Narandžasti automobil gledan otpozadi na oštrom grebenu.', 'Zeleni automobil gledan otpozadi na zaobljenom grebenu.'][i] + ` Sa desne na levu stranu nagne se za ${t} sekunde.`,
+    plan: 'Osnova tri kolovoza po kojima se automobili kreću sleva nadesno.', pull: 'Dijagram bočnog ubrzanja u vremenu za tri automobila.', close: 'Narandžasti automobil izbliza, gledan odozgo. Oštar greben prolazi najpre ispod levih, pa ispod desnih točkova.', flow: 'Strelice toka vode na dva kolovoza. Na sredini klasičnog vitoperenja su kratke i usmerene duž puta. Kod grebena su duge i sa obe njegove strane usmerene ka ivicama.', wide: k => `širina kolovoza nacrtana ${k} puta veća` }
+};
+const S = { V: 120, L: 150, w: 5, e: 8, rate: 1, lang: 'en', t: 0, playing: true };
+let T = 2, roads = [], runs = [], big = 8, hold = 0, colours = {}, planX = m => m;
+const wide = id => Math.round($(id).getBoundingClientRect().width);
+const num = (x, d = 1) => (x < 0 && +x.toFixed(d) !== 0 ? '−' : '') + Math.abs(x).toFixed(d).replace('.', S.lang === 'sr' ? ',' : '.');
+const say = () => words[S.lang];
+const at = (o, key, t) => { const p = Math.min(o.n - 1.001, Math.max(0, (t - o.t0) / o.dt)), j = Math.floor(p); return o[key][j] + (p - j) * (o[key][j + 1] - o[key][j]); };
+
+/* ---------- colours for the canvas ---------- */
+function readColours() {
+  for (const n of ['sky-top', 'sky-low', 'hill-far', 'hill-near', 'grass', 'shoulder', 'falls-right', 'falls-left', 'paint', 'cut', 'base', 'subbase', 'car1', 'car2', 'car3']) {
+    $('probe').style.color = `var(--${n})`;
+    colours[n] = getComputedStyle($('probe')).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+  }
+}
+const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
+const mix = (a, b, u) => a.map((x, i) => x + (b[i] - x) * u);
+const asphalt = u => css(mix(colours['falls-right'], colours['falls-left'], u));
+
+/* ---------- a car from behind, metres, y up, origin on the ground between the rear tyres ---------- */
+function blob(c, p) {
+  const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  c.beginPath(); c.moveTo(...m(p[p.length - 1], p[0]));
+  p.forEach((q, i) => c.arcTo(q[0], q[1], ...m(q, p[(i + 1) % p.length]), q[2]));
+  c.closePath();
+}
+const both = p => [...p, ...p.slice().reverse().map(([x, y, r]) => [-x, y, r])];
+const BODY = both([[.79, .2, .05], [.895, .32, .1], [.915, .68, .25], [.87, .95, .12], [.765, 1.0, .06], [.60, 1.43, .13], [.25, 1.475, .6]]);
+const GLASS = both([[.625, 1.035, .05], [.515, 1.365, .08]]), SKIRT = both([[.79, .2, .05], [.89, .3, .05], [.895, .4, .03]]);
+const LAMP = [[.9, .9, .05], [.9, .7, .06], [.58, .73, .05], [.6, .85, .04]];
+function drawCar(c, col, night) {
+  const dark = mix(col, [0, 0, 0], .3), pale = mix(col, [255, 255, 255], .35);
+  for (const s of [-1, 1]) { blob(c, [[s * .88, 1.07, .04], [s * 1.0, 1.065, .045], [s * .995, .96, .045], [s * .84, .955, .02]]); c.fillStyle = css(s < 0 ? col : dark); c.fill(); }
+  blob(c, BODY); c.fillStyle = css(col); c.fill();
+  c.save(); blob(c, BODY); c.clip();
+  c.fillStyle = css(dark, .75); c.beginPath(); c.moveTo(.42, 1.6); c.quadraticCurveTo(.66, .95, .60, .1); c.lineTo(1.2, .1); c.lineTo(1.2, 1.6); c.fill();
+  c.fillStyle = css(pale, .8); c.beginPath(); c.moveTo(-1, .93); c.quadraticCurveTo(0, 1.0, .62, .955); c.lineTo(.62, .985); c.quadraticCurveTo(0, 1.03, -1, .97); c.fill();
+  c.restore();
+  blob(c, GLASS); c.fillStyle = night ? '#0f171d' : '#22313b'; c.fill();
+  c.save(); blob(c, GLASS); c.clip();
+  c.fillStyle = night ? '#24323b' : '#40545f';
+  blob(c, [[-.42, .98, .02], [-.42, 1.2, .05], [-.2, 1.2, .05], [-.2, .98, .02]]); c.fill();
+  blob(c, [[.42, .98, .02], [.42, 1.2, .05], [.2, 1.2, .05], [.2, .98, .02]]); c.fill();
+  c.beginPath(); c.arc(-.31, 1.235, .085, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.13)'; c.beginPath(); c.moveTo(-.7, 1.02); c.lineTo(-.42, 1.4); c.lineTo(-.24, 1.4); c.lineTo(-.5, 1.02); c.fill();
+  c.restore();
+  blob(c, SKIRT); c.fillStyle = '#1d2022'; c.fill();
+  for (const s of [-1, 1]) { blob(c, LAMP.map(([x, y, r]) => [s * x, y, r])); c.fillStyle = night ? '#ff3b30' : '#c4161c'; c.fill(); blob(c, [[s * .86, .8, .02], [s * .86, .75, .02], [s * .66, .765, .02], [s * .67, .805, .02]]); c.fillStyle = night ? '#ff9a8f' : '#f0645c'; c.fill(); }
+  c.fillStyle = '#f4f5f3'; c.fillRect(-.26, .5, .52, .11); c.fillStyle = '#1d4fa3'; c.fillRect(-.26, .5, .045, .11);
+}
+
+/* ---------- one view from behind ---------- */
+const STATIONS = [...Array.from({ length: 40 }, (_, j) => 2.2 * (1.13 ** j - 1)), 300, 420, 900], CAMERA = { up: 2.15, back: 9 };
+function paint(i) {
+  const cv = $('view' + (i + 1)), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2.5), c = cv.getContext('2d');
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  const road = roads[i], run = runs[i], lane = ROAD.lane, k0 = Math.min(88, W / 3), ground = H - W * .1 - .34 * k0, horizon = ground - CAMERA.up * k0, night = colours['sky-top'][0] < 90;
+  const xr = road.middle + S.V / 3.6 * S.t - CAR.halfBase;
+  const ref = (road.height(xr, lane - CAR.halfTrack) + road.height(xr, lane + CAR.halfTrack)) / 2, own = road.height(xr, lane);
+  const Z = (u, y) => { const m = road.height(xr + u, lane); return big * (road.height(xr + u, y) - m + own - ref) + m - own; };
+  const P = (u, y, up = 0) => { const k = k0 * CAMERA.back / (CAMERA.back + u); return [W / 2 + (y - lane) * k, horizon + (CAMERA.up - Z(u, y) - up) * k, k]; };
+
+  /* sky, hills, grass */
+  let g = c.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, css(colours['sky-top'])); g.addColorStop(1, css(colours['sky-low']));
+  c.fillStyle = g; c.fillRect(0, 0, W, horizon + 1);
+  const hill = (col, h, pts) => { c.fillStyle = css(col); c.beginPath(); c.moveTo(-.2 * W, horizon + 1); pts.forEach(([a, b], j) => { const n = pts[j + 1] || [1.3, b]; c.quadraticCurveTo(a * W, horizon - b * h, (a + n[0]) / 2 * W, horizon - (b + n[1]) / 2 * h); }); c.lineTo(1.3 * W, horizon + 1); c.fill(); };
+  hill(colours['hill-far'], k0 * .3, [[-.2, .7], [-.05, .5], [.16, 1], [.38, .35], [.62, .95], [.85, .5], [1.1, .8]]);
+  hill(colours['hill-near'], k0 * .17, [[-.2, .8], [0, .9], [.2, .5], [.42, .1], [.6, .2], [.8, .9], [1.1, 1]]);
+  c.fillStyle = css(colours.grass); c.fillRect(0, horizon, W, H - horizon);
+
+  /* the surface between the lines y = a(x) and y = b(x), from u0 to u1 ahead of the rear axle */
+  const area = (a, b, fill, u0 = 0, u1 = 900) => {
+    const us = [u0, ...STATIONS.filter(u => u > u0 && u < u1), u1], a0 = a(xr + u0), b0 = b(xr + u0);
+    c.beginPath();
+    for (let j = 0; j <= 14; j++) { const q = P(u0, a0 + (b0 - a0) * j / 14); c.lineTo(q[0], q[1]); }
+    for (const u of us) { const q = P(u, b(xr + u)); c.lineTo(q[0], q[1]); }
+    for (const u of us.reverse()) { const q = P(u, a(xr + u)); c.lineTo(q[0], q[1]); }
+    c.closePath(); c.fillStyle = fill; c.fill();
+  };
+  const B = ROAD.width, flat = y => () => y;
+  area(flat(-1.7), flat(.05), css(colours.shoulder)); area(flat(B - .05), flat(B + 1.7), css(colours.shoulder));
+  if (road.kind === 'ridge') {
+    area(flat(0), flat(B), asphalt(0));
+    const n = road.along ? 20 : 0;
+    for (let j = 0; j <= n; j++) { const from = n ? road.along * (j / n - .5) : 0; area(flat(0), x => Math.min(B, Math.max(0, (x - from) * B / road.L)), asphalt(j === n ? 1 : (j + .5) / n)); }
+  } else {
+    area(flat(0), flat(B), asphalt(1));
+    for (let j = 24; j >= 0; j--) { const x = -10 + (road.L + 20) * j / 24; if (x > xr) area(flat(0), flat(B), asphalt(road.turned(x - (road.L + 20) / 48)), 0, x - xr); }
+  }
+  const white = css(colours.paint);
+  area(flat(.8), flat(1), white); area(flat(8.5), flat(8.7), white);
+  for (let q = Math.floor(xr / 18); q < xr / 18 + 16; q++) { const a = q * 18 - xr; if (a + 6 > 0) area(flat(4.68), flat(4.83), white, Math.max(0, a), a + 6); }
+  /* marker posts every 50 m */
+  for (let q = Math.floor(xr / 50) + 7; q >= Math.floor(xr / 50); q--) { const u = q * 50 + 18 - xr; if (u > 1) for (const y of [-.8, B + .8]) {
+    const [x, z, k] = P(u, y); c.fillStyle = white; c.fillRect(x - .07 * k, z - 1.05 * k, .14 * k, 1.05 * k); c.fillStyle = '#1d2022'; c.fillRect(x - .07 * k, z - .86 * k, .14 * k, .2 * k); } }
+
+  /* the road cut open at the rear axle */
+  const line = d => { for (let j = 0; j <= 48; j++) { const y = lane + (j / 48 - .5) * (W / k0 + .2), q = P(0, y); c.lineTo(q[0], q[1] + d * k0); } };
+  const layer = (d, fill) => { c.beginPath(); line(d); c.lineTo(W + 9, H + 9); c.lineTo(-9, H + 9); c.closePath(); c.fillStyle = fill; c.fill(); };
+  area(flat(lane - .86), flat(lane + 1), 'rgba(0,0,0,.36)', 0, 3.9);
+  const turn = -Math.atan(big * at(run, 'lean', S.t)), oy = ground - big * (at(run, 'rear', S.t) - ref) * k0;
+  for (const [s, key] of [[-1, 'left'], [1, 'right']]) {
+    c.save(); c.translate(W / 2 + s * CAR.halfTrack * k0, ground - big * (at(run, key, S.t) - ref) * k0); c.rotate(turn); c.scale(k0, -k0);
+    blob(c, [[-.11, -.03, .045], [.11, -.03, .045], [.11, .62, .045], [-.11, .62, .045]]); c.fillStyle = '#15171a'; c.fill(); c.restore();
+  }
+  layer(0, css(colours.cut)); layer(.15, css(colours.base)); layer(.32, css(colours.subbase));
+  c.beginPath(); line(0); c.strokeStyle = white; c.lineWidth = Math.max(1.5, k0 * .026); c.stroke();
+
+  if (W > 200) {
+    c.font = '600 15px Overpass, "Segoe UI", sans-serif'; c.textAlign = 'center'; c.fillStyle = night ? '#f3efe6' : '#1d1a13';
+    if (road.kind === 'ridge') {
+      const y = xr * B / road.L, x = W / 2 + (y - lane) * k0, q = Math.min(H - 28, P(0, y)[1] + .37 * k0), half = c.measureText(say().ridge).width / 2 + 6;
+      if (x > half && x < W - half) { c.beginPath(); c.moveTo(x, q); c.lineTo(x - 5, q + 7); c.lineTo(x + 5, q + 7); c.fill(); c.fillText(say().ridge, x, q + 21); }
+    } else c.fillText(say().turns, W / 2, Math.min(H - 7, ground + .37 * k0 + 21));
+  }
+
+  /* the car */
+  c.save(); c.translate(W / 2, oy); c.rotate(turn); c.scale(k0, -k0); drawCar(c, colours['car' + (i + 1)], night); c.restore();
+
+  /* pendulum and centre line */
+  const top = 1.36, len = .94, px = W / 2 + top * k0 * Math.sin(turn), py = oy - top * k0 * Math.cos(turn), r = len * k0;
+  const ray = (angle, dash, style, w) => { c.beginPath(); c.setLineDash(dash); c.moveTo(px, py); c.lineTo(px - r * Math.sin(angle), py + r * Math.cos(angle)); c.strokeStyle = style; c.lineWidth = w; c.stroke(); c.setLineDash([]); };
+  const fat = Math.max(1.6, k0 * .024);
+  c.beginPath(); c.moveTo(px, py); c.arc(px, py, r, Math.PI / 2, Math.PI / 2 + turn, turn < 0); c.closePath(); c.fillStyle = 'rgba(255,255,255,.34)'; c.fill();
+  ray(turn, [fat * 2.4, fat * 1.8], 'rgba(255,255,255,.95)', fat * .8);
+  ray(0, [], 'rgba(20,22,24,.55)', fat * 2.1); ray(0, [], '#fff', fat);
+  c.beginPath(); c.arc(px, py + r, k0 * .072, 0, 7); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = 'rgba(20,22,24,.75)'; c.lineWidth = fat * .7; c.stroke();
+}
+
+/* ---------- plan and chart ---------- */
+/* The road seen from above, shaded by the direction of its sideways slope. X turns metres along the road into pixels. */
+function surface(road, id, X, px, py, w, h) {
+  const f = n => n.toFixed(1), stops = q => q.map(([o, u]) => `<stop offset="${o}" style="stop-color:color-mix(in srgb,var(--falls-left) ${(100 * u).toFixed(0)}%,var(--falls-right))"/>`).join('');
+  if (road.kind === 'turning') {
+    const q = Array.from({ length: 13 }, (_, j) => [j / 12, road.turned(-10 + (road.L + 20) * j / 12)]);
+    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(X(-10))}" y1="0" x2="${f(X(road.L + 10))}" y2="0">${stops(q)}</linearGradient><rect width="${w}" height="${h}" fill="url(#${id})"/>`;
+  }
+  const c0 = -road.along / 2, dx = road.L * px, dy = ROAD.width * py, d = Math.hypot(dx, dy), t = road.along * px * dy / d;
+  const soft = road.along ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(X(c0))}" y1="0" x2="${f(X(c0) + dy / d * t)}" y2="${(-dx / d * t).toFixed(2)}">${stops([[0, 0], [1, 1]])}</linearGradient>` : '';
+  return `${soft}<rect width="${w}" height="${h}" fill="var(--falls-right)"/><path d="M${f(X(c0))} 0L${f(X(c0) + dx)} ${h}H${w + 9000}V0Z" fill="${road.along ? `url(#${id})` : 'var(--falls-left)'}"/>`;
+}
+function drawPlan() {
+  const svg = $('plan'), W = wide('plan'); if (!W) return;
+  const left = 46, right = 8, pw = W - left - right, half = T * S.V / 3.6, px = pw / (2 * half), true_ = ROAD.width * px, sh = Math.max(true_, 24), slim = W < 520, py = sh / ROAD.width, B = ROAD.width;
+  planX = m => left + (m + half) * px;
+  const row = sh + 40, H = 3 * row - 8, f = n => n.toFixed(1);
+  const defs = `<clipPath id="strip"><rect width="${pw}" height="${sh}" rx="2"/></clipPath>`;
+  let body = '';
+  roads.forEach((road, i) => {
+    const X = x => (x - road.middle + half) * px, y0 = i * row + 26, name = slim && i === 0 ? say().names[0].split(' ')[0] : say().names[i];
+    let s = surface(road, 'g' + i, X, px, py, pw, sh), extra = '';
+    if (road.kind === 'ridge') {
+      const angle = Math.atan2(B * py, road.L * px) * 180 / Math.PI, clear = slim ? 40 : 84, on = x => (x / px + road.middle - half) * B / road.L;   /* labels stay clear of the slopes written at both ends */
+      if (i === 1) { const tall = py > 3.2, x = Math.max(clear + 26, Math.min(pw - clear - 22, X(road.L * (tall ? .42 : .74)))), y = on(x); extra = `<text class="onroad" transform="translate(${f(x)} ${f(y * py - (tall ? 5 : 6))}) rotate(${angle.toFixed(1)})" text-anchor="middle">${say().ridge}</text>`; }
+      if (i === 2 && S.w >= .8) { const yc = Math.max(S.w / 2, on(Math.max(clear, X(.3 * road.L)))), x = X(road.L * yc / B), a = (yc - S.w / 2) * py, b = (yc + S.w / 2) * py; extra = `<path d="M${f(x - 4)} ${f(a + .7)}h8M${f(x - 4)} ${f(b - .7)}h8M${f(x)} ${f(a)}V${f(b)}" stroke="#fff" stroke-width="1.6" fill="none"/><text class="onroad" style="stroke-width:6px" x="${f(x + 8)}" y="${f((a + b) / 2 + 5)}">${num(S.w, S.w % 1 ? 1 : 0)} m</text>`; }
+    } else {
+      const a = left + X(.4 * road.L), b = left + X(.6 * road.L);
+      body += `<path d="M${f(a)} ${y0 - 3}v-5H${f(b)}v5" stroke="var(--dim)" fill="none" stroke-width="1.5"/><text class="mid" x="${f((a + b) / 2)}" y="${y0 - 12}" text-anchor="middle">${say().flat}</text>`;
+    }
+    const dash = [6 * px, 12 * px].map(f), off = f(-(((X(0) % (18 * px)) + 18 * px) % (18 * px)));
+    s += `<path d="M0 ${f(.9 * py)}H${pw}M0 ${f(8.6 * py)}H${pw}" stroke="var(--paint)" stroke-width="${Math.max(1, .2 * py).toFixed(1)}"/><path d="M0 ${f(4.75 * py)}H${pw}" stroke="var(--paint)" stroke-width="${Math.max(1, .2 * py).toFixed(1)}" stroke-dasharray="${dash}" stroke-dashoffset="${off}"/>`;
+    const ym = 6.7 * py, slope = (x, dir) => `<g transform="translate(${x} ${f(ym)})"><path d="M0 ${-7 * dir}V${6 * dir}M-4 ${2 * dir}L0 ${6.5 * dir}L4 ${2 * dir}" stroke="#fff" stroke-width="2" fill="none"/></g>`;
+    extra += slope(16, 1) + slope(pw - 16, -1); if (!slim || i === 0) extra += `<text class="onroad" x="26" y="${f(ym + 5)}">${num(2.5)} %</text><text class="onroad" x="${pw - 26}" y="${f(ym + 5)}" text-anchor="end">${num(2.5)} %</text>`;
+    body += `<rect x="0" y="${y0 - 21}" width="12" height="12" rx="3" fill="var(--car${i + 1})"/><text x="18" y="${y0 - 10}">${name}</text>
+      <g transform="translate(${left} ${y0})"><g clip-path="url(#strip)">${s}</g>${extra}</g>`;
+  });
+  const cw = 4.4 * px, ch = 1.8 * py, yc = ROAD.lane * py;
+  body += `<g id="cars">${roads.map((_, i) => `<g transform="translate(0 ${f(i * row + 26 + yc)})">${[-1.4, 1.4].map(x => [-.75, .75].map(y => `<rect x="${f((x - .33) * px)}" y="${f((y - .16) * py)}" width="${f(.66 * px)}" height="${f(.32 * py)}" fill="#0c0d0e"/>`).join('')).join('')}
+    <rect x="${f(-cw / 2)}" y="${f(-ch / 2)}" width="${f(cw)}" height="${f(ch)}" rx="${f(.45 * py)}" fill="var(--car${i + 1})" stroke="#fff" stroke-width="1.5"/><path d="M${f(.9 * px)} ${f(-.62 * py)}Q${f(1.25 * px)} 0 ${f(.9 * px)} ${f(.62 * py)}L${f(.35 * px)} ${f(.55 * py)}V${f(-.55 * py)}Z" fill="#1b2830"/></g>`).join('')}</g>`;
+  if (sh > true_ * 1.05) body += `<text class="mid" x="${W - right}" y="${H + 8}" text-anchor="end">${say().wide(num(sh / true_))}</text>`;
+  svg.setAttribute('height', H + (sh > true_ * 1.05 ? 14 : 0)); svg.innerHTML = `<defs>${defs}</defs>${body}`;
+  svg.setAttribute('aria-label', say().plan);
+
+  /* chart of the sideways pull */
+  const chart = $('pull'), h = slim ? 170 : 210, top = 8, foot = 30, most = Math.max(...runs.map(o => o.lean.reduce((a, b) => Math.max(a, Math.abs(b)), 0))) * G > .32 ? .4 : .32, Y = a => top + (1 - (a / most + 1) / 2) * (h - top - foot);
+  const step = (T > 7 ? 4 : T > 3.4 ? 2 : T > 2.6 ? 1 : .5) * (slim ? 2 : 1);
+  let out = '';
+  for (const a of [-.2, 0, .2]) out += `<path d="M${left} ${f(Y(a))}H${W - right}" stroke="var(--rule)"/><text class="mid" x="${left - 8}" y="${f(Y(a) + 5)}" text-anchor="end">${num(a)}</text>`;
+  for (let q = -Math.floor(T / step); q * step <= T; q++) { const x = planX(q * step * S.V / 3.6); if (x > left + 14 && x < W - right - 10) out += `<path d="M${f(x)} ${h - foot}v5" stroke="var(--dim)"/><text class="mid" x="${f(x)}" y="${h - 8}" text-anchor="middle">${num(q * step, step < 1 ? 1 : 0)}${q === 0 ? ' s' : ''}</text>`; }
+  out += `<text class="mid" x="${left + 6}" y="${f(Y(most) + 13)}">↑ ${say().left}</text><text class="mid" x="${W - right - 6}" y="${f(Y(-most) - 5)}" text-anchor="end">↓ ${say().right}</text>`;
+  runs.forEach((o, i) => { let d = ''; for (let x = left; x <= W - right; x += 2) d += `${d ? 'L' : 'M'}${x} ${f(Y(G * at(o, 'lean', ((x - left) / px - half) / (S.V / 3.6))))}`; const pen = (c, w) => `<path d="${d}" fill="none" stroke="var(--${c})" stroke-linejoin="round" stroke-width="${w}"/>`; out += i ? pen('car' + (i + 1), 2.6) : pen('car1', 9) + pen('wide1', 6.6); });
+  out += `<g id="now"><path d="M0 ${top}V${h - foot}" stroke="var(--ink)" stroke-width="1.5"/><rect x="-7" y="${h - foot - 7}" width="14" height="14" rx="4" fill="var(--ink)"/>${runs.map((_, i) => `<circle r="5" fill="var(--car${i + 1})" stroke="var(--bg)" stroke-width="2"/>`).join('')}</g>`;
+  chart.setAttribute('height', h); chart.innerHTML = out; chart.setAttribute('aria-label', say().pull); chart.dataset.y = JSON.stringify([top, h - foot, most]);
+}
+
+/* the same lines as numbers */
+function fillTable() {
+  const step = T > 7 ? 2 : T > 3.4 ? 1 : T > 2.6 ? .5 : .25, n = Math.floor(T / step);
+  $('rows').innerHTML = Array.from({ length: 2 * n + 1 }, (_, j) => (j - n) * step).map(t => `<tr><td>${num(t, step < .5 ? 2 : step < 1 ? 1 : 0)}</td>${runs.map(o => `<td>${num(G * at(o, 'lean', t), 2)}</td>`).join('')}</tr>`).join('');
+}
+
+/* ---------- which way the water runs: the steepest way down the same two surfaces ---------- */
+/* where the arrows of one column stand, in pixels from the left edge of the road */
+function spots(road, x, p, h, gap) {
+  const even = (from, to, n) => Array.from({ length: n }, (_, j) => from + (to - from) * (j + .5) / n);
+  if (road.kind !== 'ridge') return even(0, h, Math.round(h / gap));
+  const y = Math.max(0, Math.min(h, x * ROAD.width / road.L * p)), n = s => Math.floor(s / gap / .9);
+  return [...even(0, y, n(y)), ...even(y, h, n(h - y))];
+}
+function drawFlow() {
+  const svg = $('flow'), W = wide('flow'); if (!W) return;
+  const half = W < 520 ? 28 : 45, p = W / (2 * half), h = ROAD.width * p, rows = Math.max(3, Math.round(h / 23)), cols = Math.round(W / 31), f = n => n.toFixed(1), most = h / rows * .84;
+  svg.setAttribute('height', f(2 * h + 64));
+  svg.innerHTML = `<defs><clipPath id="wet"><rect width="${W}" height="${f(h)}" rx="3"/></clipPath></defs>` + [0, 1].map(i => {
+    const road = roads[i], X = x => (x - road.middle + half) * p; let d = '';
+    for (let c = 0; c < cols; c++) for (const y of spots(road, (c + .5) * W / cols / p - half + road.middle, p, h, h / rows)) {
+      const x = (c + .5) * W / cols, a = x / p - half + road.middle, b = y / p;
+      const u = -(road.height(a + .5, b) - road.height(a - .5, b)), v = -(road.height(a, b + .02) - road.height(a, b - .02)) / .04, s = Math.hypot(u, v), len = Math.min(1.05, s / FALL) * most, ux = u / s || 0, uy = v / s || 0, tip = Math.min(5, len * .42);
+      const x1 = x + ux * len / 2, y1 = y + uy * len / 2;
+      d += `M${f(x - ux * len / 2)} ${f(y - uy * len / 2)}L${f(x1)} ${f(y1)}M${f(x1 - tip * (ux + uy * .8))} ${f(y1 - tip * (uy - ux * .8))}L${f(x1)} ${f(y1)}L${f(x1 - tip * (ux - uy * .8))} ${f(y1 - tip * (uy + ux * .8))}`;
+    }
+    const y0 = 26 + i * (h + 38);
+    return `<rect x="0" y="${f(y0 - 21)}" width="12" height="12" rx="3" fill="var(--car${i + 1})"/><text x="18" y="${f(y0 - 10)}">${say().names[i]}</text>
+      <g transform="translate(0 ${f(y0)})" clip-path="url(#wet)">${surface(road, 'w' + i, X, p, p, W, h)}<path d="${d}" fill="none" stroke="#10202b" stroke-opacity=".5" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#d3efff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }).join('');
+  svg.setAttribute('aria-label', say().flow);
+}
+
+/* ---------- the orange car from above, close up ---------- */
+const NEAR = { ahead: 6.4, behind: 4.6, side: 2.5 };
+function drawClose() {
+  const svg = $('close'), W = wide('close'); if (!W) return;
+  const p = W / (NEAR.ahead + NEAR.behind), H = 2 * NEAR.side * p, cx = NEAR.behind * p, cy = H / 2, B = ROAD.width, f = n => n.toFixed(1), far = 60 * p, L = roads[1].L;
+  const wheel = (x, y) => `<rect x="${f(cx + (x - .33) * p)}" y="${f(cy + (y - .12) * p)}" width="${f(.66 * p)}" height="${f(.24 * p)}" rx="${f(.06 * p)}" stroke="#fff" stroke-width="1.5"/>`;
+  svg.setAttribute('height', f(H));
+  svg.innerHTML = `<defs><clipPath id="near"><rect width="${W}" height="${f(H)}" rx="3"/></clipPath></defs><g clip-path="url(#near)"><rect width="${W}" height="${f(H)}" fill="var(--falls-right)"/>
+    <g id="crease"><path d="M${f(-far)} ${f(-far * B / L)}L${f(far)} ${f(far * B / L)}V${f(-far)}H${f(-far)}Z" fill="var(--falls-left)"/></g>
+    <g id="dashes">${[-2, -1, 0, 1, 2].map(j => `<rect x="${f(j * 18 * p)}" y="${f(cy - 1.95 * p)}" width="${f(6 * p)}" height="${f(.15 * p)}" fill="var(--paint)"/>`).join('')}</g>
+    <path d="M0 ${f(cy + 1.95 * p)}H${W}" stroke="var(--paint)" stroke-width="${f(.2 * p)}"/>
+    <rect x="${f(cx - 2.25 * p)}" y="${f(cy - .89 * p)}" width="${f(4.4 * p)}" height="${f(1.78 * p)}" rx="${f(.5 * p)}" fill="var(--car2)" fill-opacity=".28" stroke="var(--car2)" stroke-width="2.5"/>
+    <path d="M${f(cx + 1.0 * p)} ${f(cy - .66 * p)}Q${f(cx + 1.32 * p)} ${f(cy)} ${f(cx + 1.0 * p)} ${f(cy + .66 * p)}L${f(cx + .5 * p)} ${f(cy + .58 * p)}V${f(cy - .58 * p)}Z" fill="var(--car2)" fill-opacity=".5"/>
+    <g id="feet">${[[1.4, -.75], [1.4, .75], [-1.4, -.75], [-1.4, .75]].map(q => wheel(...q)).join('')}</g>
+    <text class="onroad" x="${W - 10}" y="${f(cy - 1.95 * p + 22)}" text-anchor="end" id="newside">↑ ${say().falls[0]}</text><text class="onroad" x="${W - 10}" y="${f(cy + 1.95 * p - 10)}" text-anchor="end" id="oldside">↓ ${say().falls[1]}</text><path d="M${f(cx + 2.55 * p)} ${f(cy)}h${f(.95 * p)}m-7 -6l7 6l-7 6" stroke="#fff" stroke-width="2.2" fill="none"/></g>`;
+  svg.setAttribute('aria-label', say().close);
+}
+function moveClose() {
+  const W = wide('close'); if (!W || !$('crease')) return;
+  const p = W / (NEAR.ahead + NEAR.behind), s = roads[1].middle + S.V / 3.6 * S.t, B = ROAD.width, L = roads[1].L, at0 = s * B / L - ROAD.lane;
+  $('crease').setAttribute('transform', `translate(${(NEAR.behind * p).toFixed(1)} ${((NEAR.side + at0) * p).toFixed(2)})`);
+  $('dashes').setAttribute('transform', `translate(${((NEAR.behind - ((s % 18) + 18) % 18) * p).toFixed(1)} 0)`);
+  [[1.4, -.75], [1.4, .75], [-1.4, -.75], [-1.4, .75]].forEach(([x, y], i) => $('feet').children[i].setAttribute('fill', y < at0 + x * B / L ? 'var(--car2)' : '#111315'));
+  const edge = at0 + NEAR.ahead * B / L; $('newside').style.opacity = edge > -NEAR.side + .75 ? 1 : 0; $('oldside').style.opacity = edge < NEAR.side - .75 ? 1 : 0;
+}
+
+/* ---------- everything that follows time ---------- */
+function frame() {
+  for (let i = 0; i < 3; i++) paint(i);
+  moveClose();
+  const x = planX(S.t * S.V / 3.6), [a, b, most] = JSON.parse($('pull').dataset.y || '[0,1,1]');
+  $('cars')?.setAttribute('transform', `translate(${x.toFixed(2)} 0)`); $('now')?.setAttribute('transform', `translate(${x.toFixed(2)} 0)`);
+  runs.forEach((o, i) => {
+    const pull = G * at(o, 'lean', S.t), now = G * Math.abs(at(o, 'rate', S.t));
+    $('now')?.children[i + 2].setAttribute('cy', (a + (1 - (pull / most + 1) / 2) * (b - a)).toFixed(1));
+    document.querySelector(`[data-now="${i}"]`).textContent = num(pull, 2);
+    $('bars').children[i].querySelector('.now').style.setProperty('--w', `${Math.min(100, now / 2 * 100).toFixed(1)}%`);
+  });
+  $('time').value = S.t; $('clock').textContent = num(S.t, 2) + ' s'; $('time').setAttribute('aria-valuetext', num(S.t, 1) + ' s');
+}
+
+/* ---------- a new setting ---------- */
+function solve() {
+  const v = S.V / 3.6, was = S.t / T;
+  roads = [turningRoad(), ridgeRoad(S.L, 0), ridgeRoad(S.L, S.w)];
+  T = (Math.max(...roads.map(r => r.reach)) + 9) / v + .55; S.t = Math.max(-T, Math.min(T, was * T));
+  runs = roads.map(r => drive(r, S.V, T));
+  show();
+}
+function show() {
+  const set = (k, t) => all(`[data-v="${k}"]`).forEach(e => e.textContent = t);
+  runs.forEach((o, i) => { set('time' + (i + 1), num(o.time, o.time < .95 ? 2 : 1)); set('jolt' + (i + 1), num(o.jolt, 2)); $('bars').children[i].querySelector('.peak').style.setProperty('--w', `${o.jolt / 2 * 100}%`); $('view' + (i + 1)).setAttribute('aria-label', say().view(i, num(o.time, o.time < .95 ? 2 : 1))); });
+  set('angle', num(Math.atan(ROAD.width / S.L) * 180 / Math.PI)); set('lag', num(2 * CAR.halfTrack * S.L / ROAD.width / (S.V / 3.6), 2));
+  for (const [id, key, unit, d] of [['speed', 'V', 'km/h', 0], ['length', 'L', 'm', 0], ['width', 'w', 'm', 1]]) {
+    const e = $(id); e.value = S[key]; e.style.setProperty('--p', `calc(12px + (100% - 24px) * ${(S[key] - e.min) / (e.max - e.min)})`);
+    $(id + 'v').textContent = `${num(S[key], d)} ${unit}`; e.setAttribute('aria-valuetext', `${num(S[key], d)} ${unit}`);
+  }
+  $('time').min = -T; $('time').max = T; all('[data-n]').forEach(e => e.textContent = num(+e.dataset.n));
+  root.dataset.lang = S.lang; root.lang = S.lang === 'sr' ? 'sr-Latn' : 'en'; document.title = say().title;
+  $('time').setAttribute('aria-label', say().time); $('rate').setAttribute('aria-label', say().rate); $('scale').setAttribute('aria-label', say().scale);
+  $('playword').textContent = S.playing ? say().pause : say().play; $('play').setAttribute('aria-label', $('playword').textContent); $('icon').setAttribute('d', S.playing ? 'M2 1h4v14H2zM10 1h4v14h-4z' : 'M3 1l12 7-12 7z');
+  for (const [id, key, q] of [['lang', 'lang', 'l'], ['rate', 'rate', 'r'], ['scale', 'e', 'e']]) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset[q]) === String(S[key]));
+  document.querySelector('.big').hidden = S.e === 1; document.querySelector('.real').hidden = S.e !== 1;
+  drawPlan(); drawClose(); drawFlow(); fillTable(); frame();
+}
+
+/* ---------- clock ---------- */
+let last = 0, visible = true, ticking = false;
+function tick(now) {
+  ticking = false;
+  const dt = Math.max(0, Math.min(.12, (now - last) / 1000 || 0)); last = now;
+  if (big !== S.e) { big = still.matches ? S.e : big + Math.sign(S.e - big) * Math.min(Math.abs(S.e - big), dt * 18); }
+  if (S.playing) {
+    if (hold > 0) { hold -= dt; if (hold <= .16) $('stage').classList.add('cut'); if (hold <= 0) { S.t = -T; hold = 0; $('stage').classList.remove('cut'); } }
+    else { S.t += dt * S.rate; if (S.t >= T) { S.t = T; hold = .75; } }
+  }
+  frame(); go();
+}
+function go() { if (!ticking && visible && (S.playing || big !== S.e)) { ticking = true; requestAnimationFrame(tick); } }
+function play(on) { S.playing = on; hold = 0; $('stage').classList.remove('cut'); if (on && S.t >= T - .01) S.t = -T; last = performance.now(); show(); go(); }
+
+/* ---------- start ---------- */
+function start(saved) {
+  let mine; try { mine = localStorage.getItem('ridge-language'); } catch {}
+  S.lang = mine || (/^(sr|hr|bs|cnr|sh|me)\b/i.test(navigator.language) ? 'sr' : 'en');
+  S.playing = !still.matches; Object.assign(S, saved); big = S.e; if (!('t' in (saved || {}))) S.t = S.playing ? -1.4 : .3;
+  readColours(); solve();
+
+  for (const [id, key] of [['speed', 'V'], ['length', 'L'], ['width', 'w']]) $(id).addEventListener('input', e => { S[key] = +e.target.value; solve(); });
+  $('time').addEventListener('input', e => { S.t = +e.target.value; if (S.playing) { S.playing = false; hold = 0; $('stage').classList.remove('cut'); show(); } else frame(); });
+  $('play').addEventListener('click', () => play(!S.playing));
+  $('rate').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.rate = +b.dataset.r; show(); } });
+  $('scale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.e = +b.dataset.e; last = performance.now(); show(); go(); } });
+  $('lang').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.lang = b.dataset.l; try { localStorage.setItem('ridge-language', S.lang); } catch {} show(); } });
+  for (const svg of [$('plan'), $('pull')]) {
+    const move = e => { const r = svg.getBoundingClientRect(), half = T * S.V / 3.6, m = (e.clientX - r.left - planX(-half)) / (planX(half) - planX(-half)) * 2 - 1; S.t = Math.max(-T, Math.min(T, m * T)); if (S.playing) { S.playing = false; hold = 0; $('stage').classList.remove('cut'); show(); } else frame(); };
+    let from = null;                                               /* where a finger went down; it may be scrolling, so wait for a sideways move or a tap */
+    svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); if (e.pointerType === 'touch') from = e.clientX; else move(e); });
+    svg.addEventListener('pointermove', e => { if (!e.buttons || (from !== null && Math.abs(e.clientX - from) < 8)) return; from = null; move(e); });
+    svg.addEventListener('pointerup', e => { if (from !== null) move(e); from = null; });
+    svg.addEventListener('pointercancel', () => { from = null; });
+  }
+  const sizes = new ResizeObserver(() => { drawPlan(); drawClose(); drawFlow(); frame(); }); sizes.observe($('plan')); sizes.observe($('close')); sizes.observe($('view1'));
+  const seen = new Set(), inView = new IntersectionObserver(list => { for (const e of list) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); visible = seen.size > 0; last = performance.now(); go(); }); [$('stage'), $('plan'), $('pull'), $('close')].forEach(e => inView.observe(e));
+  const recolour = () => { readColours(); frame(); }, themes = new MutationObserver(recolour); themes.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
+  document.fonts?.ready.then(frame);
+  last = performance.now(); go();
+}
+start({});
+}
+</script>
+</body>
+</html>
