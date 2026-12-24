@@ -18,8 +18,8 @@ Otvori `index.html` u browseru, ili posluži folder:
 ```
 python -m http.server 8080
 ```
-Napomena: link `/marwis/` radi tek na serveru (tamo živi MARWIS mapa iz zasebnog repoa);
-lokalno će biti 404, što je očekivano.
+Napomena: linkovi `/marwis/` i `/crash-map/` rade tek na serveru (tamo žive MARWIS mapa i mapa
+nezgoda, svaka iz zasebnog repoa); lokalno će biti 404, što je očekivano.
 
 ## Deploy (boombox)
 Sajt se na server povlači kao i ostali — `sites/` na boombox-u je za svaki sajt

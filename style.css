@@ -90,6 +90,16 @@ h1 {
 .btn:hover { background: var(--crimson); }
 .btn:active { transform: translateY(1px); }
 
+/* Buttons side by side on the home page; they stack on narrow screens. */
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 14px;
+  margin-top: 32px;
+}
+.btns .btn { margin-top: 0; }
+
 .byline {
   padding: 20px 24px 30px;
   text-align: center;
