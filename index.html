@@ -6,7 +6,8 @@
   <title>Laboratorija za projektovanje saobraćajnica</title>
   <meta name="description" content="Laboratorija za projektovanje saobraćajnica — Institut za saobraćajnice i geotehniku, Građevinski fakultet Univerziteta u Beogradu.">
   <link rel="icon" href="grb.png">
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=4">
+  <script src="/menu.js" defer></script>
 </head>
 <body>
   <nav class="nav">
@@ -17,7 +18,13 @@
     <div class="nav-links">
       <a href="/istrazivaci/">Istraživači</a>
       <a href="/gcm/">GCM</a>
-      <a href="/marwis/">MARWIS</a>
+      <details class="nav-menu">
+        <summary>Alati</summary>
+        <ul>
+          <li><a href="/marwis/">MARWIS mapa</a></li>
+          <li><a href="/crash-map/">Mapa nezgoda</a></li>
+        </ul>
+      </details>
     </div>
   </nav>
 
@@ -28,10 +35,6 @@
     <span class="rule" aria-hidden="true"></span>
     <p class="inst">Institut za saobraćajnice i geotehniku</p>
     <p class="fac">Građevinski fakultet Univerziteta u Beogradu</p>
-    <div class="btns">
-      <a class="btn" href="/marwis/">MARWIS mapa →</a>
-      <a class="btn" href="/crash-map/">Mapa nezgoda →</a>
-    </div>
   </main>
 
   <footer class="byline">

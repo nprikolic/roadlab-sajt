@@ -90,16 +90,6 @@ h1 {
 .btn:hover { background: var(--crimson); }
 .btn:active { transform: translateY(1px); }
 
-/* Buttons side by side on the home page; they stack on narrow screens. */
-.btns {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 14px;
-  margin-top: 32px;
-}
-.btns .btn { margin-top: 0; }
-
 .byline {
   padding: 20px 24px 30px;
   text-align: center;
@@ -156,6 +146,69 @@ h1 {
 }
 .nav-links a:hover { background: rgba(35, 60, 110, .08); color: var(--navy); }
 .nav-links a.active { background: var(--navy); color: #fff; }
+
+/* Drop-down in the menu ("Alati"). A new tool is one more <li> on each page. */
+.nav-menu { position: relative; }
+.nav-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: .95rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.nav-menu summary::-webkit-details-marker { display: none; }
+.nav-menu summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.nav-menu[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
+.nav-menu summary:hover,
+.nav-menu[open] summary { background: rgba(35, 60, 110, .08); color: var(--navy); }
+.nav-menu ul {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid rgba(35, 60, 110, .14);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(35, 60, 110, .16);
+}
+.nav-menu li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+.nav a:focus-visible,
+.nav summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.nav-menu li a:focus-visible { outline-offset: -2px; }
+@media (max-width: 420px) {
+  .nav { gap: 8px; padding-inline: 12px; }
+  .nav-links { gap: 0; flex-wrap: nowrap; }
+  .nav-links > a, .nav-menu summary { padding-inline: 9px; }
+}
+@media (max-width: 350px) {
+  .nav { gap: 4px; }
+  .nav-links > a, .nav-menu summary { padding-inline: 6px; }
+}
 
 /* ---- Interior pages ----------------------------------------------------- */
 body.sub { background-image: none; }

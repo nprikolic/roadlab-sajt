@@ -12,6 +12,8 @@ servira je Caddy na serveru *boombox*.
 - `greben/index.html` — interaktivna stranica o prelasku preko grebena kod krovastog vitoperenja (srpski i engleski);
   namerno nije navedena na početnoj strani ni u navigaciji ostalih stranica
 - `style.css` — stilovi (bez frameworka); zajednička navigacija je na svakoj stranici
+- `menu.js` — zatvaranje padajućeg menija „Alati"; nova alatka je još jedan `<li>` u meniju, na sve četiri stranice
+  (`index.html`, `istrazivaci/`, `gcm/`, `greben/`)
 
 ## Lokalni pregled
 Otvori `index.html` u browseru, ili posluži folder:

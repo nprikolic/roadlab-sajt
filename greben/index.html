@@ -34,13 +34,22 @@ a{color:inherit;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 
 /* menu of roadlab.rs, as in style.css, with colours for the dark theme as well */
-.nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:12px max(5vw,16px,calc(50vw - 620px));background:light-dark(#f5f6f7,#1f2225);border-bottom:1px solid light-dark(#dee1e7,#363b3f);font:500 15.2px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:12px max(5vw,16px,calc(50vw - 620px));background:light-dark(#f5f6f7,#1f2225);border-bottom:1px solid light-dark(#dee1e7,#363b3f);font:500 15.2px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .nav a{position:relative;display:flex;align-items:center;min-height:34px;border-radius:999px;color:light-dark(#333a45,#e3e6e7);text-decoration:none}
 .nav a::after{content:"";position:absolute;inset:-5px 0}      /* 44 px for a finger */
 .nav .nav-brand{gap:10px;color:light-dark(#233c6e,#ffffff);font-weight:700;font-size:16.8px;letter-spacing:-.3px}
 .nav-links{display:flex;gap:4px;margin-right:-14px}
 .nav-links a{padding:0 14px}
-.nav-links a:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.nav-links a:hover,.nav-menu summary:hover,.nav-menu[open] summary{background:color-mix(in srgb,currentColor 10%,transparent)}
+.nav-menu{position:relative}
+.nav-menu summary{position:relative;display:flex;align-items:center;gap:7px;min-height:34px;padding:0 14px;border-radius:999px;color:light-dark(#333a45,#e3e6e7);font-size:inherit;list-style:none}
+.nav-menu summary::-webkit-details-marker{display:none}
+.nav-menu summary::before{content:"";position:absolute;inset:-5px 0}
+.nav-menu summary::after{content:"";width:6px;height:6px;margin-top:-3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.nav-menu[open] summary::after{margin-top:3px;transform:rotate(225deg)}
+.nav-menu ul{position:absolute;top:calc(100% + 8px);right:0;min-width:200px;padding:6px;list-style:none;background:light-dark(#ffffff,#26292c);border:1px solid light-dark(#dee1e7,#43494d);border-radius:14px;box-shadow:0 8px 24px rgb(0 0 0/.2)}
+.nav-menu li a{min-height:44px;border-radius:9px;white-space:nowrap}
+.nav-menu li a::after{content:none}
 
 header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px clamp(24px,3vw,44px);align-items:start;padding-block:clamp(20px,2.4vw,32px) clamp(18px,2vw,26px)!important}
 header p{grid-column:1/-1;max-width:74ch}
@@ -160,7 +169,7 @@ sup{line-height:0;font-size:.72em}
   .legend>span+span{width:13.5em}.legend b{margin-left:auto}
   .ticks em:first-child{transform:translateX(-80%)}.ticks em:last-child{transform:translateX(-20%)}
   h1{font-size:28px}
-  .nav-links{gap:0;margin-right:-7px}.nav-links a{padding:0 7px}
+  .nav-links{gap:0;margin-right:-7px}.nav-links>a,.nav-menu summary{padding:0 7px}
   #stage figcaption{font-size:clamp(13px,3.6vw,14px);letter-spacing:-.01em}
 }
 @media(forced-colors:active){                                       /* high contrast: system colours for text, own colours for the pictures */
@@ -169,12 +178,19 @@ sup{line-height:0;font-size:.72em}
 }
 @media(prefers-reduced-motion:reduce){#stage canvas{transition:none}}
 </style>
+<script src="/menu.js" defer></script>
 </head>
 <body>
 
 <nav class="nav">
   <a class="nav-brand" href="/"><img src="/grb.png" width="24" height="29" alt="">RoadLab</a>
-  <div class="nav-links"><a href="/istrazivaci/"><span lang="en">Researchers</span><span lang="sr-Latn">Istraživači</span></a><a href="/gcm/">GCM</a><a href="/marwis/">MARWIS</a></div>
+  <div class="nav-links"><a href="/istrazivaci/"><span lang="en">Researchers</span><span lang="sr-Latn">Istraživači</span></a><a href="/gcm/">GCM</a>
+    <details class="nav-menu"><summary><span lang="en">Tools</span><span lang="sr-Latn">Alati</span></summary>
+      <ul>
+        <li><a href="/marwis/"><span lang="en">MARWIS map</span><span lang="sr-Latn">MARWIS mapa</span></a></li>
+        <li><a href="/crash-map/"><span lang="en">Crash map</span><span lang="sr-Latn">Mapa nezgoda</span></a></li>
+      </ul>
+    </details></div>
 </nav>
 
 <header class="band">
