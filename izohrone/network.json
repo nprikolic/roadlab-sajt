@@ -1,0 +1,16 @@
+{
+ "origin": {
+  "lat": 44.805552,
+  "lon": 20.476641,
+  "name": "Gra\u0111evinski fakultet"
+ },
+ "kx": 78981.81314267112,
+ "ky": 110574.0,
+ "extent_m": [
+  -3037.25341796875,
+  -2977.768798828125,
+  2968.349853515625,
+  2811.653564453125
+ ],
+ "source": "OSM walk network via osmnx, 3 km around GRF"
+}

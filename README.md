@@ -11,6 +11,8 @@ servira je Caddy na serveru *boombox*.
 - `gcm/downloads/` — ovde idu fajlovi za preuzimanje (installer / `.zip`)
 - `greben/index.html` — interaktivna stranica o prelasku preko grebena kod krovastog vitoperenja (srpski i engleski);
   namerno nije navedena na početnoj strani ni u navigaciji ostalih stranica
+- `izohrone/` — interaktivne pešačke izohrone oko Građevinskog fakulteta (polazna tačka se bira na mapi);
+  `network.json` i `network.bin` su podaci o mreži (OpenStreetMap) i moraju biti u istom folderu
 - `style.css` — stilovi (bez frameworka); zajednička navigacija je na svakoj stranici
 - `menu.js` — zatvaranje padajućeg menija „Alati"; nova alatka je još jedan `<li>` u meniju, na sve četiri stranice
   (`index.html`, `istrazivaci/`, `gcm/`, `greben/`)

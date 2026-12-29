@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walking Isochrones Belgrade</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --warn: #b45309; --panel-shadow: 0 2px 14px rgba(0,0,0,.14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1f27; --fg: #e8eaee; --muted: #9aa3b2; --line: #313846;
+      --accent: #7aa2ff; --warn: #f0b35a; --panel-shadow: 0 2px 14px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1f27; --fg: #e8eaee; --muted: #9aa3b2; --line: #313846;
+    --accent: #7aa2ff; --warn: #f0b35a; --panel-shadow: 0 2px 14px rgba(0,0,0,.5);
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  .leaflet-interactive:focus { outline: none; }
+  .bandPane { opacity: .34; }
+  #panel { position: absolute; z-index: 1000; top: 12px; left: 12px; width: 280px;
+    max-width: calc(100vw - 32px); background: var(--bg); color: var(--fg);
+    border-radius: 10px; box-shadow: var(--panel-shadow); padding: 14px 16px; }
+  #panel h1 { font-size: 15px; margin: 0 0 2px; }
+  #panel .sub { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .row { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; margin: 6px 0; }
+  .row label { color: var(--muted); font-size: 12px; }
+  .row output { font-variant-numeric: tabular-nums; min-width: 58px; text-align: right; font-size: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 3px 4px; font: inherit; font-size: 12px; }
+  .checks { display: flex; gap: 14px; font-size: 12px; margin: 8px 0 4px; color: var(--muted); }
+  .legend { margin-top: 10px; }
+  .legend .bar { height: 10px; border-radius: 3px; }
+  .legend .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px;
+    font-variant-numeric: tabular-nums; }
+  td, th { padding: 2px 0; text-align: right; }
+  th { color: var(--muted); font-weight: 500; }
+  td:first-child, th:first-child { text-align: left; }
+  #status { margin-top: 8px; font-size: 11px; color: var(--muted); }
+  #status.warn { color: var(--warn); }
+  #hint { position: absolute; z-index: 1000; pointer-events: none; background: var(--bg); color: var(--fg);
+    font-size: 12px; padding: 2px 6px; border-radius: 4px; box-shadow: var(--panel-shadow);
+    font-variant-numeric: tabular-nums; display: none; white-space: nowrap; }
+  #collapse { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: var(--muted);
+    cursor: pointer; font-size: 16px; line-height: 1; padding: 2px; }
+  #panel.min .body { display: none; }
+  @media (max-width: 480px) {
+    #panel { top: auto; bottom: 24px; left: 16px; right: 16px; width: auto; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <button id="collapse" aria-label="Collapse panel">–</button>
+  <h1>Walking isochrones</h1>
+  <div class="sub">Click the map or drag the pin to move the start point.</div>
+  <div class="body">
+    <div class="row"><label for="speed">Speed</label>
+      <input id="speed" type="range" min="3" max="6.5" step="0.1" value="4.8"><output id="speedOut"></output></div>
+    <div class="row"><label for="tmax">Max time</label>
+      <input id="tmax" type="range" min="5" max="45" step="5" value="30"><output id="tmaxOut"></output></div>
+    <div class="row"><label for="step">Interval</label>
+      <select id="step"><option value="1">1 min</option><option value="2.5" selected>2.5 min</option>
+        <option value="5">5 min</option></select><span></span></div>
+    <div class="checks">
+      <label><input type="checkbox" id="showBands" checked> Bands</label>
+      <label><input type="checkbox" id="showLines" checked> Curves</label>
+    </div>
+    <div class="legend"><div class="bar" id="legendBar"></div><div class="ticks" id="legendTicks"></div></div>
+    <table id="stats"></table>
+    <div id="status">Loading network…</div>
+  </div>
+</div>
+<div id="hint"></div>
+
+<script>
+(async function () {
+  // ---- parameters (match isochrones.py) ----
+  const RES = 20;          // m, surface grid
+  const OFF = 150;         // m, max straight-line walk from network
+  const BLUR_CELLS = 2;    // ~40 m smoothing
+  const COLORS = ["#1a9850", "#fee08b", "#d73027"];
+
+  const statusEl = document.getElementById("status");
+  const setStatus = (t, warn) => { statusEl.textContent = t; statusEl.className = warn ? "warn" : ""; };
+
+  // ---- load network ----
+  const [meta, buf] = await Promise.all([
+    fetch("network.json").then(r => r.json()),
+    fetch("network.bin").then(r => r.arrayBuffer()),
+  ]);
+  const hdr = new Uint32Array(buf, 0, 4);
+  const [nN, nE, nS] = hdr;
+  let off = 16;
+  const nodes = new Float32Array(buf, off, nN * 2); off += nN * 8;
+  const edges = new Uint32Array(buf, off, nE * 2); off += nE * 8;
+  const elen = new Float32Array(buf, off, nE); off += nE * 4;
+  const samp = new Float32Array(buf, off, nS * 3); off += nS * 12;
+  const sedge = new Uint32Array(buf, off, nS);
+
+  // CSR adjacency (both directions)
+  const deg = new Uint32Array(nN + 1);
+  for (let e = 0; e < nE; e++) { deg[edges[2*e] + 1]++; deg[edges[2*e+1] + 1]++; }
+  for (let i = 0; i < nN; i++) deg[i + 1] += deg[i];
+  const adjTo = new Uint32Array(deg[nN]), adjW = new Float32Array(deg[nN]);
+  const fill = deg.slice(0, nN);
+  for (let e = 0; e < nE; e++) {
+    const u = edges[2*e], v = edges[2*e+1], w = elen[e];
+    adjTo[fill[u]] = v; adjW[fill[u]++] = w;
+    adjTo[fill[v]] = u; adjW[fill[v]++] = w;
+  }
+
+  const { kx, ky } = meta, lat0 = meta.origin.lat, lon0 = meta.origin.lon;
+  const toLL = (x, y) => [lat0 + y / ky, lon0 + x / kx];
+  const toM = ll => [(ll.lng - lon0) * kx, (ll.lat - lat0) * ky];
+  const [ex0, ey0, ex1, ey1] = meta.extent_m;
+
+  // ---- map ----
+  const map = L.map("map", { zoomControl: true, maxZoom: 18 }).setView([lat0, lon0], 14);
+  const ESRI = n => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`;
+  const attr = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
+  L.tileLayer(ESRI("World_Light_Gray_Base"), { attribution: attr, maxNativeZoom: 16, maxZoom: 18 }).addTo(map);
+  map.createPane("bands").classList.add("bandPane"); map.getPane("bands").style.zIndex = 410;
+  map.createPane("curves").style.zIndex = 420;
+  map.createPane("labels").style.zIndex = 430; map.getPane("labels").style.pointerEvents = "none";
+  L.tileLayer(ESRI("World_Light_Gray_Reference"), { pane: "labels", maxNativeZoom: 16, maxZoom: 18 }).addTo(map);
+  L.rectangle([toLL(ex0, ey0), toLL(ex1, ey1)], { color: "#6b7280", weight: 1, dashArray: "6 6",
+    fill: false, interactive: false }).addTo(map).bindTooltip("Network extent");
+  const bandLayer = L.layerGroup().addTo(map), lineLayer = L.layerGroup().addTo(map);
+  const pin = L.marker([lat0, lon0], { draggable: true, autoPan: true }).addTo(map);
+
+  // ---- UI ----
+  const $ = id => document.getElementById(id);
+  const ui = { speed: $("speed"), tmax: $("tmax"), step: $("step"), bands: $("showBands"), lines: $("showLines") };
+  const params = () => ({ speed: +ui.speed.value, tmax: +ui.tmax.value, step: +ui.step.value });
+  $("collapse").onclick = () => { const p = $("panel"); p.classList.toggle("min");
+    $("collapse").textContent = p.classList.contains("min") ? "+" : "–"; };
+
+  // restore from URL hash: #lat,lon,speed,tmax,step
+  let origin = [0, 0];
+  const h = location.hash.slice(1).split(",").map(Number);
+  if (h.length === 5 && h.every(Number.isFinite)) {
+    origin = toM({ lat: h[0], lng: h[1] }); ui.speed.value = h[2]; ui.tmax.value = h[3]; ui.step.value = h[4];
+    pin.setLatLng([h[0], h[1]]);
+  }
+
+  // ---- routing ----
+  const dist = new Float64Array(nN);
+  function dijkstra(seeds, cutoff) {
+    dist.fill(Infinity);
+    const heap = []; // [d, node] binary heap
+    const push = (d, n) => { heap.push([d, n]); let i = heap.length - 1;
+      while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop();
+      if (heap.length) { heap[0] = last; let i = 0;
+        for (;;) { const l = 2*i+1, r = l+1; let m = i;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
+      return top; };
+    for (const [n, d] of seeds) if (d < dist[n]) { dist[n] = d; push(d, n); }
+    while (heap.length) {
+      const [d, u] = pop();
+      if (d > dist[u] || d > cutoff) continue;
+      for (let k = deg[u]; k < deg[u + 1]; k++) {
+        const v = adjTo[k], nd = d + adjW[k];
+        if (nd < dist[v]) { dist[v] = nd; push(nd, v); }
+      }
+    }
+  }
+
+  // ---- compute + draw ----
+  let surface = null; // {T, w, h, x0, y0, tmax}
+  function compute() {
+    const t0 = performance.now();
+    const { speed, tmax, step } = params();
+    const v = speed * 1000 / 60;               // m/min
+    const R = tmax * v;                         // max network distance (m)
+    const [ox, oy] = origin;
+
+    // nearest network sample to the origin -> seed both ends of its edge
+    let best = Infinity, bi = 0;
+    for (let i = 0; i < nS; i++) {
+      const dx = samp[3*i] - ox, dy = samp[3*i+1] - oy, d = dx*dx + dy*dy;
+      if (d < best) { best = d; bi = i; }
+    }
+    const access = Math.sqrt(best), e0 = sedge[bi], s0 = samp[3*bi+2];
+    dijkstra([[edges[2*e0], access + s0], [edges[2*e0+1], access + elen[e0] - s0]], R);
+
+    // travel-time surface (network distance + off-network straight walk)
+    const half = R + OFF + 3 * RES;
+    const x0 = Math.max(ox - half, ex0 - OFF), x1 = Math.min(ox + half, ex1 + OFF);
+    const y0 = Math.max(oy - half, ey0 - OFF), y1 = Math.min(oy + half, ey1 + OFF);
+    const w = Math.ceil((x1 - x0) / RES) + 1, hgt = Math.ceil((y1 - y0) / RES) + 1;
+    const D = new Float32Array(w * hgt).fill(Infinity);
+    const kr = Math.ceil(OFF / RES);
+    let touchesEdge = false;
+    for (let i = 0; i < nS; i++) {
+      const e = sedge[i], s = samp[3*i+2], L_ = elen[e];
+      let d = Math.min(dist[edges[2*e]] + s, dist[edges[2*e+1]] + L_ - s);
+      if (e === e0) d = Math.min(d, access + Math.abs(s - s0));
+      if (!(d <= R)) continue;
+      const sx = samp[3*i], sy = samp[3*i+1];
+      if (sx - ex0 < OFF || ex1 - sx < OFF || sy - ey0 < OFF || ey1 - sy < OFF) touchesEdge = true;
+      const ci = Math.round((sx - x0) / RES), cj = Math.round((sy - y0) / RES);
+      for (let dj = -kr; dj <= kr; dj++) {
+        const j = cj + dj; if (j < 0 || j >= hgt) continue;
+        const cy = y0 + j * RES - sy, row = j * w;
+        for (let di = -kr; di <= kr; di++) {
+          const ii = ci + di; if (ii < 0 || ii >= w) continue;
+          const cx = x0 + ii * RES - sx, o = Math.sqrt(cx*cx + cy*cy);
+          if (o > OFF) continue;
+          const val = d + o; if (val < D[row + ii]) D[row + ii] = val;
+        }
+      }
+    }
+    // minutes, unreachable -> tmax + 15, then smooth
+    const FILLV = tmax + 15, T = new Float32Array(w * hgt);
+    for (let k = 0; k < T.length; k++) T[k] = Math.min(D[k] / v, FILLV);
+    d3.blur2({ data: T, width: w, height: hgt }, BLUR_CELLS);
+    surface = { T, w, h: hgt, x0, y0, tmax };
+
+    // contours of -T: region (-T >= -t) == (T <= t)
+    const levels = d3.range(step, tmax + 1e-9, step);
+    const neg = Float32Array.from(T, x => -x);
+    const polys = d3.contours().size([w, hgt]).smooth(true).thresholds(levels.map(t => -t))(neg);
+    const color = d3.scaleSequential(d3.interpolateRgbBasis(COLORS)).domain([0, tmax]);
+    const proj = ([px, py]) => { const [la, lo] = toLL(x0 + (px - 0.5) * RES, y0 + (py - 0.5) * RES); return [lo, la]; };
+
+    bandLayer.clearLayers(); lineLayer.clearLayers();
+    polys.sort((a, b) => a.value - b.value);              // -30 first = largest region first
+    for (const g of polys) {
+      const t = -g.value;
+      if (!g.coordinates.length) continue;
+      const coords = g.coordinates.map(poly => poly.map(ring => ring.map(proj)));
+      const geo = { type: "MultiPolygon", coordinates: coords };
+      L.geoJSON(geo, { pane: "bands", interactive: false,
+        style: { stroke: false, fillColor: color(t - step / 2), fillOpacity: 1 } }).addTo(bandLayer);
+      const major = Math.abs(t / 5 - Math.round(t / 5)) < 1e-9;
+      L.geoJSON(geo, { pane: "curves", interactive: false,
+        style: { color: color(t), weight: major ? 2.4 : 1.1, opacity: .95, dashArray: major ? null : "4 4", fill: false } })
+        .addTo(lineLayer);
+    }
+
+    // areas (cells under each 5-min mark)
+    const marks = levels.filter(t => Math.abs(t / 5 - Math.round(t / 5)) < 1e-9);
+    const counts = marks.map(() => 0);
+    for (let k = 0; k < T.length; k++) for (let m = 0; m < marks.length; m++) if (T[k] <= marks[m]) counts[m]++;
+    $("stats").innerHTML = "<tr><th>Within</th><th>Area</th><th>Radius eq.</th></tr>" + marks.map((t, m) => {
+      const a = counts[m] * RES * RES; return `<tr><td>${t} min</td><td>${(a / 1e6).toFixed(2)} km²</td>` +
+        `<td>${Math.sqrt(a / Math.PI).toFixed(0)} m</td></tr>`; }).join("");
+
+    // legend
+    $("legendBar").style.background = `linear-gradient(90deg, ${d3.range(0, 1.001, .1).map(f => color(f * tmax)).join(",")})`;
+    $("legendTicks").innerHTML = [0, tmax / 2, tmax].map(t => `<span>${t} min</span>`).join("");
+    $("speedOut").textContent = `${speed.toFixed(1)} km/h`; $("tmaxOut").textContent = `${tmax} min`;
+    toggle();
+
+    const ms = performance.now() - t0;
+    const snap = access > 1 ? ` · start ${access.toFixed(0)} m from network` : "";
+    if (touchesEdge) setStatus(`Reaches the edge of the downloaded network (dashed box) — outer curves are cut off. ${ms.toFixed(0)} ms`, true);
+    else setStatus(`Computed in ${ms.toFixed(0)} ms${snap}`);
+    const [la, lo] = toLL(ox, oy);
+    history.replaceState(null, "", `#${la.toFixed(6)},${lo.toFixed(6)},${speed},${tmax},${step}`);
+  }
+
+  function toggle() {
+    ui.bands.checked ? map.addLayer(bandLayer) : map.removeLayer(bandLayer);
+    ui.lines.checked ? map.addLayer(lineLayer) : map.removeLayer(lineLayer);
+  }
+
+  let pending = false;
+  const schedule = () => { if (pending) return; pending = true;
+    requestAnimationFrame(() => { pending = false; compute(); }); };
+
+  function moveTo(ll) {
+    const m = toM(ll);
+    if (m[0] < ex0 || m[0] > ex1 || m[1] < ey0 || m[1] > ey1) {
+      setStatus("Outside the downloaded network (dashed box) — pick a point inside it.", true); return false;
+    }
+    origin = m; return true;
+  }
+  map.on("click", e => { if (moveTo(e.latlng)) { pin.setLatLng(e.latlng); schedule(); } });
+  pin.on("drag", e => { if (moveTo(e.target.getLatLng())) schedule(); });
+  pin.on("dragend", e => { if (!moveTo(e.target.getLatLng())) pin.setLatLng(toLL(...origin)); });
+  ui.speed.oninput = ui.tmax.oninput = ui.step.onchange = schedule;
+  ui.bands.onchange = ui.lines.onchange = toggle;
+
+  // time readout under the cursor
+  const hint = $("hint");
+  map.on("mousemove", e => {
+    if (!surface) return;
+    const [x, y] = toM(e.latlng), { T, w, h, x0, y0, tmax } = surface;
+    const i = Math.round((x - x0) / RES), j = Math.round((y - y0) / RES);
+    const t = (i >= 0 && i < w && j >= 0 && j < h) ? T[j * w + i] : Infinity;
+    if (t <= tmax) { hint.textContent = `${t.toFixed(1)} min`; hint.style.display = "block";
+      hint.style.left = (e.containerPoint.x + 14) + "px"; hint.style.top = (e.containerPoint.y + 10) + "px"; }
+    else hint.style.display = "none";
+  });
+  map.on("mouseout", () => hint.style.display = "none");
+
+  compute();
+})().catch(err => {
+  document.getElementById("status").textContent = "Failed: " + err.message +
+    " (open via a web server, not file://)";
+  console.error(err);
+});
+</script>
+</body>
+</html>
