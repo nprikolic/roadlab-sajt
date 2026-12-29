@@ -53,11 +53,16 @@
     return bar;
   }
 
-  /* o: { name, panel: "Filters" | "Settings", credit, map: Leaflet options } */
+  /* The bar is made at once, before the map's data arrives; the name is the page title without " — RoadLab". */
+  document.body.insertBefore(topBar(document.title.split(" — ")[0]), document.querySelector(".stage"));
+
+  /* The page's <div class="loading"> spins until the first frame.summary(). */
+  function loaded() { var l = document.querySelector(".loading"); if (l) l.remove(); }
+
+  /* o: { panel: "Filters" | "Settings", credit, map: Leaflet options } */
   window.RoadLabMap = function (o) {
     var phone = matchMedia("(max-width: 700px)");
     var stage = document.querySelector(".stage");
-    document.body.insertBefore(topBar(o.name), stage);
 
     var body = document.getElementById("controls");
     body.className = "panel-body";
@@ -108,7 +113,7 @@
 
     return {
       map: map,
-      summary: function (html) { if (summary.innerHTML !== html) summary.innerHTML = html; },
+      summary: function (html) { loaded(); if (summary.innerHTML !== html) summary.innerHTML = html; },
       legend: function (html) { legend.innerHTML = html; }
     };
   };

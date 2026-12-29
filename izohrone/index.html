@@ -6,8 +6,7 @@
 <title>Walking isochrones — RoadLab</title>
 <link rel="icon" href="/grb.png">
 <link rel="stylesheet" href="/maps/leaflet.css">
-<link rel="stylesheet" href="/maps/frame.css?v=2">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<link rel="stylesheet" href="/maps/frame.css?v=3">
 <style>
   .leaflet-interactive:focus { outline: none; }
   .bandPane { opacity: .38; }
@@ -23,6 +22,7 @@
 <body>
 <main class="stage">
 <div id="map"></div>
+<div class="loading" role="status">Loading the map…</div>
 <div id="controls">
 <p class="s">Click the map or drag the pin to move the start point.</p>
     <div class="row"><label for="speed">Speed</label>
@@ -44,7 +44,8 @@
 <div id="hint"></div>
 </main>
 <script src="/maps/leaflet.js"></script>
-<script src="/maps/frame.js?v=2"></script>
+<script src="/maps/frame.js?v=3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (async function () {
   // ---- parameters (match isochrones.py) ----
@@ -53,7 +54,7 @@
   const BLUR_CELLS = 2;    // ~40 m smoothing
   const COLORS = ["#1a9850", "#fee08b", "#d73027"];
 
-  const frame = RoadLabMap({ name: "Walking isochrones", panel: "Settings" }), map = frame.map;
+  const frame = RoadLabMap({ panel: "Settings" }), map = frame.map;
   const statusEl = document.getElementById("status");
   const setStatus = (t, warn) => { statusEl.textContent = t; if (warn) frame.summary(warn); };
 
@@ -270,6 +271,7 @@
 
   compute();
 })().catch(err => {
+  document.querySelector(".loading")?.remove();
   document.querySelector(".summary").textContent = "The walking network did not load.";
   console.error(err);
 });

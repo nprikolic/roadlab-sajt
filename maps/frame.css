@@ -106,6 +106,20 @@ body {
 .legend .k { display: flex; align-items: center; gap: 6px; }
 .dot { flex: none; width: 11px; height: 11px; border-radius: 50%; }
 
+/* ---- while the data is on its way ---- */
+#controls:not(.panel-body) { display: none; }   /* frame.js has not placed them yet */
+.loading {
+  position: absolute; z-index: 1100; top: 45%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;
+  display: flex; align-items: center; gap: 12px; padding: 12px 20px 12px 16px; white-space: nowrap;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); font-weight: 600; color: var(--navy);
+}
+.loading::before {
+  content: ""; width: 24px; height: 24px; border-radius: 50%;
+  border: 3px solid rgba(35, 60, 110, .18); border-top-color: var(--navy); animation: spin .9s linear infinite; will-change: transform;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading::before { animation-duration: 4s; } }
+
 /* ---- Leaflet controls and popups ---- */
 .leaflet-container { font-size: 13px; }
 .leaflet-top.leaflet-right { top: 2px; right: 2px; }
