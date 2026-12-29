@@ -16,6 +16,9 @@ servira je Caddy na serveru *boombox*.
 - `style.css` — stilovi (bez frameworka); zajednička navigacija je na svakoj stranici
 - `menu.js` — zatvaranje padajućeg menija „Alati"; nova alatka je još jedan `<li>` u meniju, na sve četiri stranice
   (`index.html`, `istrazivaci/`, `gcm/`, `greben/`)
+- `maps/` — zajednički okvir za sve mape (MARWIS, mapa nezgoda, izohrone): `frame.js` (gornja traka, meni, panel, podloge,
+  legenda), `frame.css` i Leaflet 1.9.4. Meni na mapama je lista na vrhu `frame.js`; nova alatka se dodaje i tamo.
+  Kad se okvir promeni, povećati `?v=` u sve tri mape
 
 ## Lokalni pregled
 Otvori `index.html` u browseru, ili posluži folder:
