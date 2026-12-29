@@ -5,7 +5,7 @@
   "use strict";
 
   var LINKS = [["/istrazivaci/", "Istraživači"], ["/gcm/", "GCM"]];
-  var TOOLS = [["/marwis/", "MARWIS mapa"], ["/crash-map/", "Mapa nezgoda"], ["/izohrone/", "Izohrone"]];
+  var TOOLS = [["/marwis/", "Vodeni film"], ["/crash-map/", "Mapa nezgoda"], ["/izohrone/", "Izohrone"]];
 
   var OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
